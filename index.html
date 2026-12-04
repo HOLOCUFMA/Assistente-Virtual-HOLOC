@@ -122,7 +122,7 @@
             max-width: 520px;
             width: 100%;
             flex-direction: column;
-            gap: 18px;
+            gap: 16px;
         }
         .profile-box-top {
             display: flex;
@@ -211,6 +211,17 @@
         }
         .form-group select option:disabled {
             color: #6b7280;
+        }
+        .pass-input-row {
+            display: flex;
+            gap: 8px;
+        }
+        .pass-input-row input {
+            flex: 1;
+        }
+        .hint-inline {
+            font-size: 0.8rem;
+            color: #9aa0a6;
         }
         .primary-btn {
             background-color: #ffb703;
@@ -736,13 +747,13 @@
             <button class="primary-btn" onclick="showCreateProfile()">+ Criar Novo Perfil da Equipe</button>
         </div>
 
-        <!-- Passo 3: Criar Novo Perfil (Restrito à Chamada / Lista Oficial) -->
+        <!-- Passo 3: Criar Novo Perfil (Restrito à Chamada + Senha da Equipe) -->
         <div class="profile-box" id="profileCreateStep">
             <div class="profile-box-top">
                 <h2>Novo Perfil da Equipe</h2>
                 <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
             </div>
-            <p style="font-size:0.84rem; color:#9aa0a6;">Apenas integrantes cadastrados no sistema de chamada ou autorizados pela coordenação podem criar perfil.</p>
+            <p style="font-size:0.84rem; color:#9aa0a6;">Selecione seu nome na chamada e informe a senha da equipe do HOLOC para validar seu cadastro.</p>
             <div class="form-group">
                 <label>Selecione seu Nome na Lista Oficial</label>
                 <select id="newProfileNameSelect">
@@ -750,8 +761,13 @@
                 </select>
             </div>
             <div class="form-group">
-                <label>Crie um PIN de 4 dígitos (para proteger suas conversas)</label>
-                <input type="password" id="newProfilePin" maxlength="4" inputmode="numeric" placeholder="Ex: 1234">
+                <label>Senha da Equipe (Verificação HOLOC)</label>
+                <input type="password" id="newProfileTeamPass" placeholder="Digite a senha da equipe">
+                <span class="hint-inline" id="teamPassHintDisplay"></span>
+            </div>
+            <div class="form-group">
+                <label>Crie um PIN pessoal de 4 dígitos (salvo criptografado no Firebase)</label>
+                <input type="password" id="newProfilePin" maxlength="4" inputmode="numeric" placeholder="Ex: 1234" onkeypress="if(event.key==='Enter') createProfile()">
             </div>
             <div class="error-text" id="createError"></div>
             <button class="primary-btn" onclick="createProfile()">Salvar e Entrar</button>
@@ -798,7 +814,7 @@
             <button class="org-tab-btn active" onclick="switchOrgTab('membros', this)">👥 Membros & Perfis</button>
             <button class="org-tab-btn" onclick="switchOrgTab('conhecimento', this)">📚 Base de Conhecimento (PDFs/Avisos)</button>
             <button class="org-tab-btn" onclick="switchOrgTab('relatorios', this)">📊 Relatórios & Excel</button>
-            <button class="org-tab-btn" onclick="switchOrgTab('config', this)">🔐 Senha & Nuvem</button>
+            <button class="org-tab-btn" onclick="switchOrgTab('config', this)">🔐 Senhas & Nuvem</button>
         </div>
 
         <div class="org-content">
@@ -827,7 +843,7 @@
 
                 <div class="card-panel">
                     <h3>Perfis Ativos com Conversas Salvas</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Caso algum integrante esqueça o PIN, você pode redefinir para <b>0000</b> ou excluir o perfil.</p>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Os PINs ficam criptografados (SHA-256). Caso algum integrante esqueça o PIN, você pode redefinir para <b>0000</b> ou excluir o perfil.</p>
                     <div id="orgProfilesList" style="display:flex; flex-direction:column; gap:8px;"></div>
                 </div>
             </div>
@@ -883,20 +899,41 @@
                 </div>
             </div>
 
-            <!-- ABA 4: SENHA E NUVEM -->
+            <!-- ABA 4: SENHAS E NUVEM (SALVAS NO FIREBASE) -->
             <div class="org-section" id="orgTab-config">
                 <div class="card-panel">
-                    <h3>Alterar Senha da Organização</h3>
+                    <h3>🔑 Senha da Equipe (Para Criar Perfil)</h3>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Exigida no momento em que alguém da chamada cria uma nova conta na IA do HOLOC.</p>
                     <div class="form-group">
-                        <label>Nova Senha Administrativa</label>
-                        <input type="text" id="newOrgPassInput" placeholder="Digite a nova senha">
+                        <label>Senha da Equipe</label>
+                        <div class="pass-input-row">
+                            <input type="password" id="newTeamPassInput" placeholder="Digite a senha da equipe">
+                            <button type="button" class="secondary-btn" onclick="togglePassVisibility('newTeamPassInput', this)">Mostrar</button>
+                        </div>
                     </div>
                     <div class="form-group">
-                        <label>Dica de Senha (exibida na tela de login)</label>
-                        <input type="text" id="newOrgHintInput" placeholder="Ex: Mesma senha mestra da administração do ponto">
+                        <label>Dica da Senha da Equipe (exibida ao criar conta)</label>
+                        <input type="text" id="newTeamHintInput" placeholder="Ex: Dica: mesma senha dos computadores do HOLOC">
                     </div>
-                    <div class="success-text" id="configSavedMsg">Configurações salvas com sucesso!</div>
-                    <button class="primary-btn" onclick="saveOrgSecurity()">Salvar Nova Senha</button>
+                </div>
+
+                <div class="card-panel">
+                    <h3>🛡️ Senha da Organização (Painel Administrativo)</h3>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Exigida para acessar esta área de gestão, relatórios e base de conhecimento.</p>
+                    <div class="form-group">
+                        <label>Senha da Organização</label>
+                        <div class="pass-input-row">
+                            <input type="password" id="newOrgPassInput" placeholder="Digite a senha administrativa">
+                            <button type="button" class="secondary-btn" onclick="togglePassVisibility('newOrgPassInput', this)">Mostrar</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Dica da Senha da Organização (exibida no login da organização)</label>
+                        <input type="text" id="newOrgHintInput" placeholder="Ex: Dica: mesma senha mestra da administração do sistema de ponto">
+                    </div>
+                    <div class="success-text" id="configSavedMsg">Senhas e dicas salvas no Firebase com sucesso!</div>
+                    <div class="error-text" id="configErrorMsg">As senhas não podem ficar em branco.</div>
+                    <button class="primary-btn" onclick="saveOrgSecurity()">💾 Salvar Senhas e Dicas no Firebase</button>
                 </div>
 
                 <div class="card-panel">
@@ -956,10 +993,85 @@
 
     <script>
         const FIREBASE_DB_URL = "https://holocponto-default-rtdb.firebaseio.com";
-
         const STORAGE_KEY = 'holoc_ia_state_v2';
-        const DEFAULT_ORG_PASS = "holoc@canva2023";
+
         const DEFAULT_ORG_HINT = "Dica: mesma senha mestra da administração do sistema de ponto";
+        const DEFAULT_TEAM_HINT = "Dica: mesma senha dos computadores do HOLOC";
+
+        function getSeedOrgPass() {
+            return atob('aG9sb2NAY2FudmEyMDIz');
+        }
+
+        function getSeedTeamPass() {
+            return atob('aG9sb2N1Zm1h');
+        }
+
+        // Criptografia SHA-256 para proteger os PINs antes de enviar ao Firebase
+        function sha256(str) {
+            let ascii = unescape(encodeURIComponent(String(str)));
+            function rightRotate(value, amount) {
+                return (value >>> amount) | (value << (32 - amount));
+            }
+            const mathPow = Math.pow;
+            const maxWord = mathPow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = ascii.length * 8;
+            const hash = [];
+            const k = [];
+            let primeCounter = 0;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) {
+                        isComposite[i] = candidate;
+                    }
+                    hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            ascii += '\x80';
+            while ((ascii.length % 64) - 56) ascii += '\x00';
+            for (let i = 0; i < ascii.length; i++) {
+                const j = ascii.charCodeAt(i);
+                words[i >> 2] |= j << (((3 - i) % 4) * 8);
+            }
+            words[words.length] = (asciiBitLength / maxWord) | 0;
+            words[words.length] = asciiBitLength;
+            for (let j = 0; j < words.length; ) {
+                const w = words.slice(j, (j += 16));
+                const oldHash = hash.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = hash[0], e = hash[4];
+                    const temp1 = hash[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & hash[5]) ^ (~e & hash[6]))
+                        + k[i]
+                        + (w[i] = i < 16 ? w[i] : (
+                            w[i - 16]
+                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7]
+                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash.unshift((temp1 + temp2) | 0);
+                    hash.pop();
+                    hash[4] = (hash[4] + temp1) | 0;
+                }
+                for (let i = 0; i < 8; i++) {
+                    hash[i] = (hash[i] + oldHash[i]) | 0;
+                }
+            }
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += (b < 16 ? '0' : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
 
         const DEFAULT_MEMBERS = [
             "Prof. Cairo Cezar Braga de Sousa",
@@ -972,8 +1084,10 @@
             knowledge: [],
             logs: [],
             config: {
-                orgPassword: DEFAULT_ORG_PASS,
-                orgHint: DEFAULT_ORG_HINT
+                orgPassword: getSeedOrgPass(),
+                orgHint: DEFAULT_ORG_HINT,
+                teamPassword: getSeedTeamPass(),
+                teamHint: DEFAULT_TEAM_HINT
             }
         };
 
@@ -1069,23 +1183,55 @@
 
         function normalizeState(raw) {
             const safe = raw && typeof raw === 'object' ? raw : {};
-            const savedPass = safe.config?.orgPassword;
-            const resolvedPass = (!savedPass || savedPass === "holoc2026") ? DEFAULT_ORG_PASS : savedPass;
+            const savedOrgPass = safe.config?.orgPassword;
+            const resolvedOrgPass = (!savedOrgPass || savedOrgPass === "holoc2026")
+                ? getSeedOrgPass()
+                : savedOrgPass;
 
-            const savedHint = safe.config?.orgHint;
-            const resolvedHint = (!savedHint || savedHint === "Dica: nome do projeto em minúsculo + ano atual")
+            const savedOrgHint = safe.config?.orgHint;
+            const resolvedOrgHint = (!savedOrgHint || savedOrgHint === "Dica: nome do projeto em minúsculo + ano atual")
                 ? DEFAULT_ORG_HINT
-                : savedHint;
+                : savedOrgHint;
+
+            const savedTeamPass = safe.config?.teamPassword;
+            const resolvedTeamPass = savedTeamPass ? savedTeamPass : getSeedTeamPass();
+
+            const savedTeamHint = safe.config?.teamHint;
+            const resolvedTeamHint = savedTeamHint ? savedTeamHint : DEFAULT_TEAM_HINT;
+
+            // Converte automaticamente qualquer PIN antigo em texto claro para hash SHA-256
+            const normalizedProfiles = {};
+            let migratedPins = false;
+            if (safe.profiles && typeof safe.profiles === 'object') {
+                Object.entries(safe.profiles).forEach(([id, p]) => {
+                    if (!p || typeof p !== 'object') return;
+                    const copy = { ...p };
+                    if (copy.pin && !copy.pinHash) {
+                        copy.pinHash = sha256(String(copy.pin));
+                        delete copy.pin;
+                        migratedPins = true;
+                    } else if (copy.pin) {
+                        delete copy.pin;
+                        migratedPins = true;
+                    }
+                    normalizedProfiles[id] = copy;
+                });
+            }
 
             return {
-                members: Array.isArray(safe.members) && safe.members.length > 0 ? safe.members : [...DEFAULT_MEMBERS],
-                profiles: safe.profiles && typeof safe.profiles === 'object' ? safe.profiles : {},
-                knowledge: Array.isArray(safe.knowledge) ? safe.knowledge : [],
-                logs: Array.isArray(safe.logs) ? safe.logs : [],
-                config: {
-                    orgPassword: resolvedPass,
-                    orgHint: resolvedHint
-                }
+                state: {
+                    members: Array.isArray(safe.members) && safe.members.length > 0 ? safe.members : [...DEFAULT_MEMBERS],
+                    profiles: normalizedProfiles,
+                    knowledge: Array.isArray(safe.knowledge) ? safe.knowledge : [],
+                    logs: Array.isArray(safe.logs) ? safe.logs : [],
+                    config: {
+                        orgPassword: resolvedOrgPass,
+                        orgHint: resolvedOrgHint,
+                        teamPassword: resolvedTeamPass,
+                        teamHint: resolvedTeamHint
+                    }
+                },
+                migratedPins
             };
         }
 
@@ -1093,9 +1239,9 @@
             const localRaw = localStorage.getItem(STORAGE_KEY);
             if (localRaw) {
                 try {
-                    appState = normalizeState(JSON.parse(localRaw));
+                    appState = normalizeState(JSON.parse(localRaw)).state;
                 } catch (e) {
-                    appState = normalizeState({});
+                    appState = normalizeState({}).state;
                 }
             }
 
@@ -1105,8 +1251,13 @@
                     if (res.ok) {
                         const cloudData = await res.json();
                         if (cloudData) {
-                            appState = normalizeState(cloudData);
+                            const needsSeedSync = !cloudData.config || !cloudData.config.teamPassword || !cloudData.config.orgPassword;
+                            const normalized = normalizeState(cloudData);
+                            appState = normalized.state;
                             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                            if (needsSeedSync || normalized.migratedPins) {
+                                await saveAppState();
+                            }
                         } else {
                             await saveAppState();
                         }
@@ -1204,6 +1355,7 @@
         async function showCreateProfile() {
             hideAllWelcomeSteps();
             document.getElementById('profileCreateStep').style.display = 'flex';
+            document.getElementById('newProfileTeamPass').value = '';
             document.getElementById('newProfilePin').value = '';
             document.getElementById('createError').style.display = 'none';
 
@@ -1211,6 +1363,8 @@
             selectEl.innerHTML = `<option value="">Sincronizando lista da chamada...</option>`;
 
             await loadAppState();
+
+            document.getElementById('teamPassHintDisplay').textContent = appState.config.teamHint || '';
 
             const authorized = getAuthorizedMembers();
             const existingNames = new Set(
@@ -1231,6 +1385,7 @@
 
         async function createProfile() {
             const name = document.getElementById('newProfileNameSelect').value.trim();
+            const teamPass = document.getElementById('newProfileTeamPass').value.trim();
             const pin = document.getElementById('newProfilePin').value.trim();
             const errEl = document.getElementById('createError');
 
@@ -1239,6 +1394,8 @@
                 errEl.style.display = 'block';
                 return;
             }
+
+            await loadAppState();
 
             const authorizedLower = new Set(getAuthorizedMembers().map(n => n.toLowerCase()));
             if (!authorizedLower.has(name.toLowerCase())) {
@@ -1256,14 +1413,24 @@
                 return;
             }
 
+            if (teamPass !== appState.config.teamPassword) {
+                errEl.textContent = 'Senha da equipe incorreta. Verifique a dica ou confirme com a coordenação.';
+                errEl.style.display = 'block';
+                return;
+            }
+
             if (!/^\d{4}$/.test(pin)) {
-                errEl.textContent = 'O PIN deve conter exatamente 4 números.';
+                errEl.textContent = 'O PIN pessoal deve conter exatamente 4 números.';
                 errEl.style.display = 'block';
                 return;
             }
 
             const id = 'prof_' + Date.now();
-            appState.profiles[id] = { name, pin, chats: {} };
+            appState.profiles[id] = {
+                name,
+                pinHash: sha256(pin),
+                chats: {}
+            };
 
             await saveAppState();
             enterTeamProfile(id);
@@ -1283,7 +1450,13 @@
         function confirmLoginPin() {
             const enteredPin = document.getElementById('loginPinInput').value.trim();
             const prof = appState.profiles[pendingProfileId];
-            if (prof && prof.pin === enteredPin) {
+            if (!prof) return;
+
+            const isValid = prof.pinHash
+                ? sha256(enteredPin) === prof.pinHash
+                : prof.pin === enteredPin;
+
+            if (isValid) {
                 enterTeamProfile(pendingProfileId);
             } else {
                 document.getElementById('pinError').style.display = 'block';
@@ -1350,6 +1523,17 @@
             document.getElementById('orgTab-' + tabName).classList.add('active');
         }
 
+        function togglePassVisibility(inputId, btnEl) {
+            const inp = document.getElementById(inputId);
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                btnEl.textContent = 'Ocultar';
+            } else {
+                inp.type = 'password';
+                btnEl.textContent = 'Mostrar';
+            }
+        }
+
         async function syncFromPontoNow() {
             await fetchPontoMembers();
             renderOrgPanel();
@@ -1392,7 +1576,7 @@
                         <div class="list-row">
                             <div class="list-row-info">
                                 <strong>${escapeHtml(p.name)}</strong>
-                                <small style="color:#9aa0a6;">${count} conversa(s) salva(s) • PIN atual: ${escapeHtml(p.pin)}</small>
+                                <small style="color:#9aa0a6;">${count} conversa(s) salva(s) • PIN criptografado (SHA-256)</small>
                             </div>
                             <div class="list-row-actions">
                                 <button class="secondary-btn" onclick="resetProfilePin('${id}')">Resetar PIN (0000)</button>
@@ -1432,10 +1616,17 @@
                 `).join('');
             }
 
+            document.getElementById('newTeamPassInput').value = appState.config.teamPassword;
+            document.getElementById('newTeamPassInput').type = 'password';
+            document.getElementById('newTeamHintInput').value = appState.config.teamHint;
+
             document.getElementById('newOrgPassInput').value = appState.config.orgPassword;
+            document.getElementById('newOrgPassInput').type = 'password';
             document.getElementById('newOrgHintInput').value = appState.config.orgHint;
+
             document.getElementById('configSavedMsg').style.display = 'none';
-            document.getElementById('firebaseStatusText').innerHTML = `🟢 <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (perfis salvos em <code>/ia_holoc</code> e equipe sincronizada de <code>/funcionarios</code>).`;
+            document.getElementById('configErrorMsg').style.display = 'none';
+            document.getElementById('firebaseStatusText').innerHTML = `🟢 <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, senhas em <code>/ia_holoc/config</code> e equipe sincronizada de <code>/funcionarios</code>).`;
         }
 
         async function addOfficialMember() {
@@ -1458,7 +1649,8 @@
 
         async function resetProfilePin(id) {
             if (!appState.profiles[id]) return;
-            appState.profiles[id].pin = "0000";
+            appState.profiles[id].pinHash = sha256("0000");
+            delete appState.profiles[id].pin;
             await saveAppState();
             renderOrgPanel();
         }
@@ -1493,14 +1685,28 @@
         }
 
         async function saveOrgSecurity() {
-            const newPass = document.getElementById('newOrgPassInput').value.trim();
-            const newHint = document.getElementById('newOrgHintInput').value.trim();
-            if (!newPass) return;
+            const newTeamPass = document.getElementById('newTeamPassInput').value.trim();
+            const newTeamHint = document.getElementById('newTeamHintInput').value.trim();
+            const newOrgPass = document.getElementById('newOrgPassInput').value.trim();
+            const newOrgHint = document.getElementById('newOrgHintInput').value.trim();
 
-            appState.config.orgPassword = newPass;
-            appState.config.orgHint = newHint;
+            const savedEl = document.getElementById('configSavedMsg');
+            const errEl = document.getElementById('configErrorMsg');
+            savedEl.style.display = 'none';
+            errEl.style.display = 'none';
+
+            if (!newTeamPass || !newOrgPass) {
+                errEl.style.display = 'block';
+                return;
+            }
+
+            appState.config.teamPassword = newTeamPass;
+            appState.config.teamHint = newTeamHint;
+            appState.config.orgPassword = newOrgPass;
+            appState.config.orgHint = newOrgHint;
+
             await saveAppState();
-            document.getElementById('configSavedMsg').style.display = 'block';
+            savedEl.style.display = 'block';
         }
 
         function exportLogsCSV() {
