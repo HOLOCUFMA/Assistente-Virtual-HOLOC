@@ -282,6 +282,57 @@
             border: 1px solid #4ade80;
         }
 
+        /* ================= MEDIDOR DE ESPAÇO DO FIREBASE ================= */
+        .storage-box {
+            background-color: #131314;
+            border: 1px solid #3c4043;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .storage-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.92rem;
+        }
+        .storage-used-val {
+            color: #ffb703;
+            font-weight: bold;
+        }
+        .storage-free-val {
+            color: #4ade80;
+            font-weight: 600;
+        }
+        .storage-bar-bg {
+            width: 100%;
+            height: 12px;
+            background-color: #282a2c;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #3c4043;
+        }
+        .storage-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: #4ade80;
+            border-radius: 999px;
+            transition: width 0.4s ease, background-color 0.3s ease;
+        }
+        .storage-sub-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: #9aa0a6;
+        }
+
         /* ================= PAINEL DE ORGANIZAÇÃO ================= */
         .org-overlay {
             position: fixed;
@@ -937,8 +988,25 @@
                 </div>
 
                 <div class="card-panel">
-                    <h3>Status da Sincronização em Nuvem (Firebase)</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <h3>💾 Armazenamento & Status da Nuvem (Firebase)</h3>
+                        <button type="button" class="secondary-btn" onclick="updateFirebaseStorageMeter()">🔄 Recalcular Espaço</button>
+                    </div>
                     <p id="firebaseStatusText" style="font-size:0.9rem; color:#c4c7c5;"></p>
+
+                    <div class="storage-box">
+                        <div class="storage-top-row">
+                            <span>Espaço usado: <span class="storage-used-val" id="storageUsedText">Calculando...</span></span>
+                            <span>Disponível: <span class="storage-free-val" id="storageFreeText">--</span></span>
+                        </div>
+                        <div class="storage-bar-bg">
+                            <div class="storage-bar-fill" id="storageBarFill"></div>
+                        </div>
+                        <div class="storage-sub-row">
+                            <span id="storageBreakdownText">Medindo dados no banco em tempo real...</span>
+                            <span id="storagePercentText">0% de 1 GB</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -994,6 +1062,7 @@
     <script>
         const FIREBASE_DB_URL = "https://holocponto-default-rtdb.firebaseio.com";
         const STORAGE_KEY = 'holoc_ia_state_v2';
+        const FIREBASE_FREE_LIMIT_BYTES = 1024 * 1024 * 1024; // 1 GB (Plano Spark gratuito)
 
         const DEFAULT_ORG_HINT = "Dica: mesma senha mestra da administração do sistema de ponto";
         const DEFAULT_TEAM_HINT = "Dica: mesma senha dos computadores do HOLOC";
@@ -1004,6 +1073,18 @@
 
         function getSeedTeamPass() {
             return atob('aG9sb2N1Zm1h');
+        }
+
+        function formatBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            let i = 0;
+            let val = bytes;
+            while (val >= 1024 && i < units.length - 1) {
+                val /= 1024;
+                i++;
+            }
+            return `${val.toLocaleString('pt-BR', { minimumFractionDigits: i === 0 ? 0 : 2, maximumFractionDigits: 2 })} ${units[i]}`;
         }
 
         // Criptografia SHA-256 para proteger os PINs antes de enviar ao Firebase
@@ -1199,7 +1280,6 @@
             const savedTeamHint = safe.config?.teamHint;
             const resolvedTeamHint = savedTeamHint ? savedTeamHint : DEFAULT_TEAM_HINT;
 
-            // Converte automaticamente qualquer PIN antigo em texto claro para hash SHA-256
             const normalizedProfiles = {};
             let migratedPins = false;
             if (safe.profiles && typeof safe.profiles === 'object') {
@@ -1283,6 +1363,90 @@
                     console.warn('Erro ao sincronizar com Firebase:', e);
                 }
             }
+        }
+
+        async function updateFirebaseStorageMeter() {
+            const usedEl = document.getElementById('storageUsedText');
+            const freeEl = document.getElementById('storageFreeText');
+            const barEl = document.getElementById('storageBarFill');
+            const breakdownEl = document.getElementById('storageBreakdownText');
+            const percentEl = document.getElementById('storagePercentText');
+
+            if (!usedEl) return;
+
+            usedEl.textContent = 'Calculando...';
+            freeEl.textContent = '--';
+            breakdownEl.textContent = 'Consultando tamanho real dos dados no Firebase...';
+
+            const baseUrl = FIREBASE_DB_URL.replace(/\/$/, '');
+            let totalBytes = 0;
+            let iaBytes = 0;
+            let otherBytes = 0;
+            let isFullRoot = false;
+
+            try {
+                const rootRes = await fetch(`${baseUrl}/.json`);
+                if (rootRes.ok) {
+                    const rootData = await rootRes.json();
+                    if (rootData && typeof rootData === 'object') {
+                        totalBytes = new Blob([JSON.stringify(rootData)]).size;
+                        iaBytes = rootData.ia_holoc ? new Blob([JSON.stringify(rootData.ia_holoc)]).size : 0;
+                        otherBytes = Math.max(0, totalBytes - iaBytes);
+                        isFullRoot = true;
+                    }
+                }
+            } catch (e) {
+                // Caso a leitura na raiz esteja bloqueada, mede os nós individuais abaixo
+            }
+
+            if (!isFullRoot) {
+                const nodes = ['/ia_holoc.json', '/funcionarios.json', '/membros.json', '/registros.json', '/pontos.json'];
+                const results = await Promise.allSettled(
+                    nodes.map(async path => {
+                        const r = await fetch(`${baseUrl}${path}`);
+                        if (!r.ok) return { path, size: 0 };
+                        const d = await r.json();
+                        return { path, size: d ? new Blob([JSON.stringify(d)]).size : 0 };
+                    })
+                );
+
+                results.forEach(item => {
+                    if (item.status === 'fulfilled') {
+                        totalBytes += item.value.size;
+                        if (item.value.path === '/ia_holoc.json') {
+                            iaBytes = item.value.size;
+                        } else {
+                            otherBytes += item.value.size;
+                        }
+                    }
+                });
+            }
+
+            const availableBytes = Math.max(0, FIREBASE_FREE_LIMIT_BYTES - totalBytes);
+            const rawPercent = (totalBytes / FIREBASE_FREE_LIMIT_BYTES) * 100;
+            const formattedPercent = rawPercent.toLocaleString('pt-BR', {
+                minimumFractionDigits: rawPercent < 0.1 ? 3 : 2,
+                maximumFractionDigits: rawPercent < 0.1 ? 3 : 2
+            });
+
+            usedEl.textContent = formatBytes(totalBytes);
+            freeEl.textContent = `${formatBytes(availableBytes)} livres`;
+            percentEl.textContent = `${formattedPercent}% de 1 GB`;
+
+            const visualWidth = totalBytes > 0 ? Math.min(100, Math.max(2, rawPercent)) : 0;
+            barEl.style.width = `${visualWidth}%`;
+
+            if (rawPercent > 90) {
+                barEl.style.backgroundColor = '#f87171';
+            } else if (rawPercent > 70) {
+                barEl.style.backgroundColor = '#ffb703';
+            } else {
+                barEl.style.backgroundColor = '#4ade80';
+            }
+
+            breakdownEl.textContent = isFullRoot
+                ? `IA do HOLOC: ${formatBytes(iaBytes)} • Sistema de Ponto e demais nós: ${formatBytes(otherBytes)} (Plano gratuito Spark: 1 GB).`
+                : `IA do HOLOC: ${formatBytes(iaBytes)} • Demais nós acessíveis: ${formatBytes(otherBytes)} (Plano gratuito Spark: 1 GB).`;
         }
 
         loadAppState();
@@ -1521,6 +1685,9 @@
             document.querySelectorAll('.org-section').forEach(s => s.classList.remove('active'));
             btnEl.classList.add('active');
             document.getElementById('orgTab-' + tabName).classList.add('active');
+            if (tabName === 'config') {
+                updateFirebaseStorageMeter();
+            }
         }
 
         function togglePassVisibility(inputId, btnEl) {
@@ -1627,6 +1794,8 @@
             document.getElementById('configSavedMsg').style.display = 'none';
             document.getElementById('configErrorMsg').style.display = 'none';
             document.getElementById('firebaseStatusText').innerHTML = `🟢 <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, senhas em <code>/ia_holoc/config</code> e equipe sincronizada de <code>/funcionarios</code>).`;
+
+            updateFirebaseStorageMeter();
         }
 
         async function addOfficialMember() {
