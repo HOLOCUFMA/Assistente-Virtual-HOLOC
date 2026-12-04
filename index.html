@@ -19,14 +19,386 @@
             overflow: hidden;
         }
 
-        /* Barra Lateral */
+        /* ================= TELA INICIAL (ESCOLHA DE PERFIL) ================= */
+        .welcome-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: #131314;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            overflow-y: auto;
+        }
+        .welcome-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .welcome-header h1 {
+            color: #ffb703;
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+        .welcome-header p {
+            color: #9aa0a6;
+            font-size: 1rem;
+        }
+
+        .role-cards {
+            display: flex;
+            gap: 24px;
+            max-width: 780px;
+            width: 100%;
+            justify-content: center;
+        }
+        .role-card {
+            flex: 1;
+            background-color: #1e1f20;
+            border: 2px solid #2d2f31;
+            border-radius: 18px;
+            padding: 36px 28px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+        }
+        .role-card:hover {
+            border-color: #ffb703;
+            background-color: #252729;
+            transform: translateY(-4px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+        .role-icon {
+            font-size: 2.8rem;
+            background-color: rgba(255, 183, 3, 0.12);
+            width: 74px;
+            height: 74px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .role-card h2 {
+            color: #f8fafc;
+            font-size: 1.35rem;
+        }
+        .role-card p {
+            color: #9aa0a6;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .org-entry-btn {
+            margin-top: 28px;
+            background-color: #1e1f20;
+            color: #c4c7c5;
+            border: 1px solid #3c4043;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .org-entry-btn:hover {
+            border-color: #ffb703;
+            color: #ffb703;
+        }
+
+        /* ================= CAIXAS DE PERFIL / LOGIN ================= */
+        .profile-box {
+            display: none;
+            background-color: #1e1f20;
+            border: 1px solid #3c4043;
+            border-radius: 18px;
+            padding: 28px;
+            max-width: 520px;
+            width: 100%;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .profile-box-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .profile-box-top h2 {
+            color: #ffb703;
+            font-size: 1.25rem;
+        }
+        .back-link {
+            background: none;
+            border: none;
+            color: #9aa0a6;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .back-link:hover {
+            color: #f8fafc;
+        }
+
+        .profiles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            max-height: 240px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .profile-item {
+            background-color: #282a2c;
+            border: 1px solid #3c4043;
+            border-radius: 12px;
+            padding: 14px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .profile-item:hover {
+            border-color: #ffb703;
+            background-color: #323538;
+        }
+        .profile-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: #ffb703;
+            color: #131314;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1rem;
+        }
+        .profile-item span {
+            font-size: 0.88rem;
+            color: #f8fafc;
+            font-weight: 500;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group label {
+            font-size: 0.85rem;
+            color: #c4c7c5;
+        }
+        .form-group input, .form-group textarea {
+            background-color: #131314;
+            border: 1px solid #3c4043;
+            border-radius: 10px;
+            padding: 11px 14px;
+            color: #f8fafc;
+            font-size: 0.95rem;
+            outline: none;
+            resize: vertical;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            border-color: #ffb703;
+        }
+        .primary-btn {
+            background-color: #ffb703;
+            color: #131314;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .primary-btn:hover {
+            opacity: 0.9;
+        }
+        .danger-btn {
+            background-color: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid #ef4444;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .danger-btn:hover {
+            background-color: rgba(239, 68, 68, 0.28);
+        }
+        .secondary-btn {
+            background-color: #282a2c;
+            color: #e3e3e3;
+            border: 1px solid #3c4043;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .secondary-btn:hover {
+            border-color: #ffb703;
+            color: #ffb703;
+        }
+        .error-text {
+            color: #f87171;
+            font-size: 0.85rem;
+            display: none;
+        }
+        .success-text {
+            color: #4ade80;
+            font-size: 0.85rem;
+            display: none;
+        }
+
+        /* ================= PAINEL DE ORGANIZAÇÃO (IGUAL AO PONTO) ================= */
+        .org-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: #131314;
+            z-index: 2500;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .org-topbar {
+            background-color: #1e1f20;
+            padding: 16px 28px;
+            border-bottom: 1px solid #2d2f31;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .org-topbar h2 {
+            color: #ffb703;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .org-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 14px 28px;
+            background-color: #18191a;
+            border-bottom: 1px solid #2d2f31;
+            overflow-x: auto;
+        }
+        .org-tab-btn {
+            background-color: #282a2c;
+            color: #c4c7c5;
+            border: 1px solid #3c4043;
+            padding: 9px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        .org-tab-btn.active {
+            background-color: #ffb703;
+            color: #131314;
+            border-color: #ffb703;
+            font-weight: bold;
+        }
+        .org-content {
+            flex: 1;
+            padding: 24px 28px;
+            overflow-y: auto;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .org-section {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .org-section.active {
+            display: flex;
+        }
+        .card-panel {
+            background-color: #1e1f20;
+            border: 1px solid #2d2f31;
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .card-panel h3 {
+            color: #ffb703;
+            font-size: 1.05rem;
+        }
+        .inline-add {
+            display: flex;
+            gap: 10px;
+        }
+        .inline-add input {
+            flex: 1;
+            background-color: #131314;
+            border: 1px solid #3c4043;
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #f8fafc;
+            outline: none;
+        }
+        .inline-add input:focus {
+            border-color: #ffb703;
+        }
+        .list-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background-color: #282a2c;
+            border-radius: 10px;
+            gap: 12px;
+        }
+        .list-row-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .list-row-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .logs-table-wrap {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid #2d2f31;
+        }
+        th {
+            color: #ffb703;
+            background-color: #282a2c;
+        }
+
+        /* ================= BARRA LATERAL DO CHAT ================= */
         .sidebar {
-            width: 260px;
+            width: 270px;
             background-color: #1e1f20;
             padding: 18px 14px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
             border-right: 1px solid #2d2f31;
         }
         .brand {
@@ -35,56 +407,142 @@
             font-weight: bold;
             padding: 4px 8px;
         }
-        .new-chat-btn {
+        .user-card {
             background-color: #282a2c;
-            color: #e3e3e3;
             border: 1px solid #3c4043;
-            padding: 10px 14px;
-            border-radius: 20px;
-            text-align: left;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: background 0.2s;
-        }
-        .new-chat-btn:hover {
-            background-color: #333537;
-        }
-
-        .mode-section {
-            margin-top: 10px;
+            border-radius: 12px;
+            padding: 10px 12px;
             display: flex;
-            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
             gap: 8px;
         }
-        .mode-label {
+        .user-info {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .user-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .user-role {
+            font-size: 0.75rem;
+            color: #ffb703;
+        }
+        .switch-btn {
+            background: none;
+            border: 1px solid #4b5563;
+            color: #c4c7c5;
+            padding: 5px 8px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .switch-btn:hover {
+            border-color: #ffb703;
+            color: #ffb703;
+        }
+
+        .new-chat-btn {
+            background-color: #ffb703;
+            color: #131314;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 20px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        .new-chat-btn:hover {
+            opacity: 0.9;
+        }
+
+        .history-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-y: auto;
+            margin-top: 6px;
+        }
+        .section-label {
             font-size: 0.75rem;
             color: #9aa0a6;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            padding-left: 8px;
+            padding: 4px 8px;
         }
-        .mode-btn {
-            background-color: transparent;
+        .chat-history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #c4c7c5;
+            transition: background 0.2s;
+            gap: 6px;
+        }
+        .chat-history-item:hover {
+            background-color: #282a2c;
+        }
+        .chat-history-item.active {
+            background-color: rgba(255, 183, 3, 0.15);
+            color: #ffb703;
+            font-weight: 500;
+        }
+        .chat-title-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+        .delete-chat-btn {
+            background: none;
+            border: none;
+            color: #9aa0a6;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0 4px;
+        }
+        .delete-chat-btn:hover {
+            color: #f87171;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 10px;
+            border-top: 1px solid #2d2f31;
+        }
+        .sidebar-org-btn {
+            width: 100%;
+            background-color: #282a2c;
             color: #c4c7c5;
             border: 1px solid #3c4043;
             padding: 10px 12px;
             border-radius: 10px;
-            text-align: left;
             cursor: pointer;
             font-size: 0.85rem;
-            transition: all 0.2s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        .mode-btn:hover {
-            background-color: #282a2c;
-        }
-        .mode-btn.active {
-            background-color: rgba(255, 183, 3, 0.15);
+        .sidebar-org-btn:hover {
             border-color: #ffb703;
             color: #ffb703;
-            font-weight: 600;
         }
 
-        /* Área Principal */
+        /* ================= ÁREA PRINCIPAL DO CHAT ================= */
         .main-area {
             flex: 1;
             display: flex;
@@ -92,13 +550,16 @@
             height: 100vh;
         }
         .top-header {
-            padding: 16px 24px;
-            text-align: center;
+            padding: 14px 24px;
             font-weight: 600;
             font-size: 1.05rem;
             border-bottom: 1px solid #2d2f31;
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-left {
+            display: flex;
             align-items: center;
             gap: 10px;
         }
@@ -109,6 +570,19 @@
             background-color: #282a2c;
             color: #ffb703;
             border: 1px solid #ffb703;
+        }
+        .mobile-actions {
+            display: none;
+            gap: 8px;
+        }
+        .mobile-btn {
+            background-color: #282a2c;
+            color: #ffb703;
+            border: 1px solid #3c4043;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
         }
 
         .chat-messages {
@@ -165,7 +639,6 @@
             color: #f8fafc;
         }
 
-        /* Área de Input */
         .input-wrapper {
             padding: 16px 12% 24px;
         }
@@ -205,40 +678,248 @@
         }
 
         @media (max-width: 768px) {
+            .role-cards { flex-direction: column; }
             .sidebar { display: none; }
+            .mobile-actions { display: flex; }
             .chat-messages, .input-wrapper { padding-left: 16px; padding-right: 16px; }
         }
     </style>
 </head>
 <body>
 
+    <!-- ================= TELA INICIAL DE ESCOLHA ================= -->
+    <div class="welcome-overlay" id="welcomeOverlay">
+        <div class="welcome-header">
+            <h1>✨ IA do HOLOC</h1>
+            <p>Espaço Transdisciplinar de Desenvolvimento Humano e Profissional • UFMA</p>
+        </div>
+
+        <!-- Passo 1: Dois Retângulos Centrais -->
+        <div class="role-cards" id="roleCardsStep">
+            <div class="role-card" onclick="enterAsVisitor()">
+                <div class="role-icon">🏛️</div>
+                <h2>Sou Visitante</h2>
+                <p>Conheça os projetos, subprojetos, equipe e localização do HOLOC na Fábrica Santa Amélia.</p>
+            </div>
+
+            <div class="role-card" onclick="showTeamProfiles()">
+                <div class="role-icon">💡</div>
+                <h2>Sou da Equipe HOLOC</h2>
+                <p>Acesse seu perfil para criar ideias de oficinas, dinâmicas e manter suas conversas salvas.</p>
+            </div>
+        </div>
+
+        <button class="org-entry-btn" id="orgEntryBtn" onclick="openOrgLogin()">
+            ⚙️ Organização (Gestão e Conhecimento)
+        </button>
+
+        <!-- Passo 2: Seleção / Criação de Perfil da Equipe -->
+        <div class="profile-box" id="profileSelectStep">
+            <div class="profile-box-top">
+                <h2>Quem está acessando?</h2>
+                <button class="back-link" onclick="backToRoles()">← Voltar</button>
+            </div>
+            <p style="font-size:0.88rem; color:#9aa0a6;">Selecione seu perfil para carregar suas conversas salvas ou crie um novo:</p>
+            <div class="profiles-grid" id="profilesGrid"></div>
+            <button class="primary-btn" onclick="showCreateProfile()">+ Criar Novo Perfil da Equipe</button>
+        </div>
+
+        <!-- Passo 3: Criar Novo Perfil -->
+        <div class="profile-box" id="profileCreateStep">
+            <div class="profile-box-top">
+                <h2>Novo Perfil da Equipe</h2>
+                <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
+            </div>
+            <div class="form-group">
+                <label>Seu Nome (selecione da lista oficial ou digite)</label>
+                <input type="text" id="newProfileName" list="holocMembersList" placeholder="Ex: Glauberson Victor">
+                <datalist id="holocMembersList"></datalist>
+            </div>
+            <div class="form-group">
+                <label>Crie um PIN de 4 dígitos (para proteger suas conversas)</label>
+                <input type="password" id="newProfilePin" maxlength="4" inputmode="numeric" placeholder="Ex: 1234">
+            </div>
+            <div class="error-text" id="createError"></div>
+            <button class="primary-btn" onclick="createProfile()">Salvar e Entrar</button>
+        </div>
+
+        <!-- Passo 4: Confirmar PIN do Perfil Existente -->
+        <div class="profile-box" id="profilePinStep">
+            <div class="profile-box-top">
+                <h2 id="pinProfileTitle">Entrar no Perfil</h2>
+                <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
+            </div>
+            <div class="form-group">
+                <label>Digite seu PIN de 4 dígitos</label>
+                <input type="password" id="loginPinInput" maxlength="4" inputmode="numeric" placeholder="••••" onkeypress="if(event.key==='Enter') confirmLoginPin()">
+            </div>
+            <div class="error-text" id="pinError">PIN incorreto. Tente novamente.</div>
+            <button class="primary-btn" onclick="confirmLoginPin()">Acessar Minhas Conversas</button>
+        </div>
+
+        <!-- Passo 5: Login da Organização -->
+        <div class="profile-box" id="orgLoginStep">
+            <div class="profile-box-top">
+                <h2>⚙️ Acesso à Organização</h2>
+                <button class="back-link" onclick="backToRoles()">← Voltar</button>
+            </div>
+            <p id="orgHintDisplay" style="font-size:0.85rem; color:#9aa0a6;"></p>
+            <div class="form-group">
+                <label>Senha da Organização</label>
+                <input type="password" id="orgPasswordInput" placeholder="Digite a senha administrativa" onkeypress="if(event.key==='Enter') confirmOrgLogin()">
+            </div>
+            <div class="error-text" id="orgLoginError">Senha incorreta. Tente novamente.</div>
+            <button class="primary-btn" onclick="confirmOrgLogin()">Entrar na Organização</button>
+        </div>
+    </div>
+
+    <!-- ================= PAINEL DE ORGANIZAÇÃO ================= -->
+    <div class="org-overlay" id="orgOverlay">
+        <div class="org-topbar">
+            <h2>⚙️ Organização • IA do HOLOC</h2>
+            <button class="primary-btn" onclick="closeOrgPanel()">Voltar ao Chat</button>
+        </div>
+
+        <div class="org-tabs">
+            <button class="org-tab-btn active" onclick="switchOrgTab('membros', this)">👥 Membros & Perfis</button>
+            <button class="org-tab-btn" onclick="switchOrgTab('conhecimento', this)">📚 Base de Conhecimento (PDFs/Avisos)</button>
+            <button class="org-tab-btn" onclick="switchOrgTab('relatorios', this)">📊 Relatórios & Excel</button>
+            <button class="org-tab-btn" onclick="switchOrgTab('config', this)">🔐 Senha & Nuvem</button>
+        </div>
+
+        <div class="org-content">
+            <!-- ABA 1: MEMBROS E PERFIS -->
+            <div class="org-section active" id="orgTab-membros">
+                <div class="card-panel">
+                    <h3>Lista Oficial de Membros da Equipe (Ordem Alfabética)</h3>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Os nomes cadastrados aqui aparecem automaticamente como sugestão ao criar um perfil na equipe.</p>
+                    <div class="inline-add">
+                        <input type="text" id="addMemberInput" placeholder="Nome completo do bolsista, voluntário ou docente...">
+                        <button class="primary-btn" onclick="addOfficialMember()">+ Adicionar</button>
+                    </div>
+                    <div id="officialMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+
+                <div class="card-panel">
+                    <h3>Perfis Ativos com Conversas Salvas</h3>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Caso algum integrante esqueça o PIN, você pode redefinir para <b>0000</b> ou excluir o perfil.</p>
+                    <div id="orgProfilesList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+            </div>
+
+            <!-- ABA 2: BASE DE CONHECIMENTO DINÂMICA -->
+            <div class="org-section" id="orgTab-conhecimento">
+                <div class="card-panel">
+                    <h3>Adicionar Informações Extras, Editais ou Textos de PDFs</h3>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Cole aqui avisos novos, datas de eventos ou o texto copiado de um PDF do HOLOC. A IA usará esse conteúdo imediatamente nas respostas.</p>
+                    <div class="form-group">
+                        <label>Título do Assunto / Documento</label>
+                        <input type="text" id="knowTitleInput" placeholder="Ex: Edital 2026.2 ou Cronograma EnvelheSER">
+                    </div>
+                    <div class="form-group">
+                        <label>Conteúdo / Texto Extraído</label>
+                        <textarea id="knowContentInput" rows="5" placeholder="Cole aqui as informações completas..."></textarea>
+                    </div>
+                    <button class="primary-btn" onclick="addKnowledgeBlock()">Salvar na Memória da IA</button>
+                </div>
+
+                <div class="card-panel">
+                    <h3>Conteúdos Adicionais Ativos</h3>
+                    <div id="knowledgeBlocksList" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
+            </div>
+
+            <!-- ABA 3: RELATÓRIOS E EXCEL -->
+            <div class="org-section" id="orgTab-relatorios">
+                <div class="card-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <h3>Histórico de Perguntas Realizadas</h3>
+                            <p style="font-size:0.85rem; color:#9aa0a6;">Exporte para planilha Excel para acompanhar as dúvidas mais frequentes da comunidade e da equipe.</p>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="primary-btn" onclick="exportLogsCSV()">📥 Exportar Excel (.csv)</button>
+                            <button class="danger-btn" onclick="clearLogs()">Limpar Histórico</button>
+                        </div>
+                    </div>
+                    <div class="logs-table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data e Hora</th>
+                                    <th>Modo</th>
+                                    <th>Usuário</th>
+                                    <th>Pergunta</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 4: SENHA E NUVEM -->
+            <div class="org-section" id="orgTab-config">
+                <div class="card-panel">
+                    <h3>Alterar Senha da Organização</h3>
+                    <div class="form-group">
+                        <label>Nova Senha Administrativa</label>
+                        <input type="text" id="newOrgPassInput" placeholder="Digite a nova senha">
+                    </div>
+                    <div class="form-group">
+                        <label>Dica de Senha (exibida na tela de login)</label>
+                        <input type="text" id="newOrgHintInput" placeholder="Ex: Nome do projeto + ano">
+                    </div>
+                    <div class="success-text" id="configSavedMsg">Configurações salvas com sucesso!</div>
+                    <button class="primary-btn" onclick="saveOrgSecurity()">Salvar Nova Senha</button>
+                </div>
+
+                <div class="card-panel">
+                    <h3>Status da Sincronização em Nuvem (Firebase)</h3>
+                    <p id="firebaseStatusText" style="font-size:0.9rem; color:#c4c7c5;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BARRA LATERAL DO CHAT ================= -->
     <aside class="sidebar">
         <div class="brand">✨ IA do HOLOC</div>
-        <button class="new-chat-btn" onclick="resetChat()">+ Novo Chat</button>
 
-        <div class="mode-section">
-            <span class="mode-label">Modo de Operação</span>
-            <button id="btnVisitante" class="mode-btn active" onclick="setMode('visitante')">
-                🏛️ Modo Visitante<br><small style="color:#9aa0a6;">Dúvidas institucionais</small>
-            </button>
-            <button id="btnEquipe" class="mode-btn" onclick="setMode('equipe')">
-                💡 Modo Equipe (Ideias)<br><small style="color:#9aa0a6;">Oficinas, dinâmicas e ações</small>
-            </button>
+        <div class="user-card">
+            <div class="user-info">
+                <span class="user-name" id="sidebarUserName">Visitante</span>
+                <span class="user-role" id="sidebarUserRole">Modo Institucional</span>
+            </div>
+            <button class="switch-btn" onclick="openWelcomeScreen()">Trocar</button>
+        </div>
+
+        <button class="new-chat-btn" onclick="startNewChat()">+ Novo Chat</button>
+
+        <div class="history-section" id="historySection" style="display:none;">
+            <span class="section-label">Minhas Conversas Salvas</span>
+            <div id="chatHistoryList"></div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="sidebar-org-btn" onclick="openOrgLogin()">⚙️ Organização</button>
         </div>
     </aside>
 
+    <!-- ================= ÁREA PRINCIPAL DO CHAT ================= -->
     <main class="main-area">
         <header class="top-header">
-            <span>Assistente Virtual HOLOC</span>
-            <span id="modeBadge" class="mode-badge">Visitante</span>
+            <div class="header-left">
+                <span>Assistente Virtual HOLOC</span>
+                <span id="modeBadge" class="mode-badge">Visitante</span>
+            </div>
+            <div class="mobile-actions">
+                <button class="mobile-btn" onclick="openOrgLogin()">⚙️ Org.</button>
+                <button class="mobile-btn" onclick="openWelcomeScreen()">Trocar</button>
+            </div>
         </header>
 
-        <div class="chat-messages" id="chatMessages">
-            <div class="msg-row bot">
-                <div class="avatar bot">H</div>
-                <div class="bubble">Olá! Sou a IA do HOLOC (UFMA). Pergunte sobre nossos projetos, equipe e localização, ou ative o <b>Modo Equipe</b> na barra lateral para criarmos ideias de ações e oficinas juntos.</div>
-            </div>
-        </div>
+        <div class="chat-messages" id="chatMessages"></div>
 
         <div class="input-wrapper">
             <div class="input-box">
@@ -249,46 +930,573 @@
     </main>
 
     <script>
+        // =========================================================================
+        // COLE AQUI A URL DO SEU FIREBASE REALTIME DATABASE (IGUAL DO SISTEMA DE PONTO)
+        // Exemplo: "https://seu-projeto-default-rtdb.firebaseio.com"
+        // Deixando vazio "", funciona localmente no navegador.
+        // =========================================================================
+        const FIREBASE_DB_URL = "";
+
+        const STORAGE_KEY = 'holoc_ia_state_v2';
+
+        const DEFAULT_MEMBERS = [
+            "Ana Beatriz Costa e Costa",
+            "Andre Felipe Leis Campos",
+            "Claudiane Ribeiro Pinto",
+            "Cristiane Anne Araújo Silva Machado",
+            "Glauberson Victor Melo Portugal Parada",
+            "Marcos Vinicius Costa Araújo",
+            "Maycon Silva de Araújo",
+            "Prof. Cairo Cezar Braga de Sousa",
+            "Profa. Cristiane Rego Oliveira",
+            "Ronaldy Antonio Azevedo Sousa"
+        ];
+
+        let appState = {
+            members: [...DEFAULT_MEMBERS],
+            profiles: {},
+            knowledge: [],
+            logs: [],
+            config: {
+                orgPassword: "holoc2026",
+                orgHint: "Dica: nome do projeto em minúsculo + ano atual"
+            }
+        };
+
         let currentMode = 'visitante';
+        let activeProfileId = null;
+        let activeChatId = null;
+        let pendingProfileId = null;
+        let currentMessages = [];
 
-        function setMode(mode) {
-            currentMode = mode;
-            const btnV = document.getElementById('btnVisitante');
-            const btnE = document.getElementById('btnEquipe');
-            const badge = document.getElementById('modeBadge');
-            const input = document.getElementById('userInput');
+        function normalizeState(raw) {
+            const safe = raw && typeof raw === 'object' ? raw : {};
+            return {
+                members: Array.isArray(safe.members) && safe.members.length > 0 ? safe.members : [...DEFAULT_MEMBERS],
+                profiles: safe.profiles && typeof safe.profiles === 'object' ? safe.profiles : {},
+                knowledge: Array.isArray(safe.knowledge) ? safe.knowledge : [],
+                logs: Array.isArray(safe.logs) ? safe.logs : [],
+                config: {
+                    orgPassword: safe.config?.orgPassword || "holoc2026",
+                    orgHint: safe.config?.orgHint || "Dica: nome do projeto em minúsculo + ano atual"
+                }
+            };
+        }
 
-            if (mode === 'visitante') {
-                btnV.classList.add('active');
-                btnE.classList.remove('active');
-                badge.textContent = 'Visitante';
-                input.placeholder = 'Digite a sua dúvida sobre os projetos...';
-            } else {
-                btnE.classList.add('active');
-                btnV.classList.remove('active');
-                badge.textContent = 'Equipe (Ideias)';
-                input.placeholder = 'Peça ideias de oficinas, dinâmicas, eventos ou integrações...';
+        async function loadAppState() {
+            const localRaw = localStorage.getItem(STORAGE_KEY);
+            if (localRaw) {
+                try {
+                    appState = normalizeState(JSON.parse(localRaw));
+                } catch (e) {
+                    appState = normalizeState({});
+                }
+            }
+
+            if (FIREBASE_DB_URL) {
+                try {
+                    const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/ia_holoc.json`);
+                    if (res.ok) {
+                        const cloudData = await res.json();
+                        if (cloudData) {
+                            appState = normalizeState(cloudData);
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        } else {
+                            // Inicializa o nó no Firebase na primeira conexão
+                            await saveAppState();
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Usando dados locais como fallback:', e);
+                }
             }
         }
 
-        function resetChat() {
+        async function saveAppState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            if (FIREBASE_DB_URL) {
+                try {
+                    await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/ia_holoc.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(appState)
+                    });
+                } catch (e) {
+                    console.warn('Erro ao sincronizar com Firebase:', e);
+                }
+            }
+        }
+
+        loadAppState();
+
+        // ================= NAVEGAÇÃO TELA INICIAL =================
+        function hideAllWelcomeSteps() {
+            document.getElementById('roleCardsStep').style.display = 'none';
+            document.getElementById('orgEntryBtn').style.display = 'none';
+            document.getElementById('profileSelectStep').style.display = 'none';
+            document.getElementById('profileCreateStep').style.display = 'none';
+            document.getElementById('profilePinStep').style.display = 'none';
+            document.getElementById('orgLoginStep').style.display = 'none';
+        }
+
+        function openWelcomeScreen() {
+            document.getElementById('welcomeOverlay').style.display = 'flex';
+            backToRoles();
+        }
+
+        function backToRoles() {
+            hideAllWelcomeSteps();
+            document.getElementById('roleCardsStep').style.display = 'flex';
+            document.getElementById('orgEntryBtn').style.display = 'flex';
+        }
+
+        function enterAsVisitor() {
+            currentMode = 'visitante';
+            activeProfileId = null;
+            activeChatId = null;
+            currentMessages = [];
+
+            document.getElementById('sidebarUserName').textContent = 'Visitante';
+            document.getElementById('sidebarUserRole').textContent = 'Modo Institucional';
+            document.getElementById('modeBadge').textContent = 'Visitante';
+            document.getElementById('userInput').placeholder = 'Digite a sua dúvida sobre os projetos...';
+            document.getElementById('historySection').style.display = 'none';
+            document.getElementById('welcomeOverlay').style.display = 'none';
+
+            renderWelcomeMessage('Olá! Sou a IA do HOLOC (UFMA). Como posso ajudar você com os nossos projetos, equipe ou localização hoje?');
+        }
+
+        async function showTeamProfiles() {
+            await loadAppState();
+            hideAllWelcomeSteps();
+            document.getElementById('profileSelectStep').style.display = 'flex';
+
+            const grid = document.getElementById('profilesGrid');
+            grid.innerHTML = '';
+
+            const ids = Object.keys(appState.profiles);
+            if (ids.length === 0) {
+                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:#9aa0a6; padding:16px 0;">Nenhum perfil criado ainda. Clique no botão abaixo para criar o seu!</p>`;
+                return;
+            }
+
+            ids.forEach(id => {
+                const prof = appState.profiles[id];
+                const initials = prof.name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+                const item = document.createElement('div');
+                item.className = 'profile-item';
+                item.onclick = () => selectProfile(id);
+                item.innerHTML = `
+                    <div class="profile-avatar">${escapeHtml(initials)}</div>
+                    <span>${escapeHtml(prof.name)}</span>
+                `;
+                grid.appendChild(item);
+            });
+        }
+
+        function showCreateProfile() {
+            hideAllWelcomeSteps();
+            document.getElementById('profileCreateStep').style.display = 'flex';
+            document.getElementById('newProfileName').value = '';
+            document.getElementById('newProfilePin').value = '';
+            document.getElementById('createError').style.display = 'none';
+
+            const datalist = document.getElementById('holocMembersList');
+            datalist.innerHTML = appState.members
+                .slice()
+                .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+                .map(name => `<option value="${escapeHtml(name)}">`)
+                .join('');
+        }
+
+        async function createProfile() {
+            const name = document.getElementById('newProfileName').value.trim();
+            const pin = document.getElementById('newProfilePin').value.trim();
+            const errEl = document.getElementById('createError');
+
+            if (name.length < 2) {
+                errEl.textContent = 'Digite o seu nome para criar o perfil.';
+                errEl.style.display = 'block';
+                return;
+            }
+            if (!/^\d{4}$/.test(pin)) {
+                errEl.textContent = 'O PIN deve conter exatamente 4 números.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            const id = 'prof_' + Date.now();
+            appState.profiles[id] = { name, pin, chats: {} };
+
+            await saveAppState();
+            enterTeamProfile(id);
+        }
+
+        function selectProfile(id) {
+            pendingProfileId = id;
+            const prof = appState.profiles[id];
+            hideAllWelcomeSteps();
+            document.getElementById('profilePinStep').style.display = 'flex';
+            document.getElementById('pinProfileTitle').textContent = `Olá, ${prof.name.split(' ')[0]}`;
+            document.getElementById('loginPinInput').value = '';
+            document.getElementById('pinError').style.display = 'none';
+            document.getElementById('loginPinInput').focus();
+        }
+
+        function confirmLoginPin() {
+            const enteredPin = document.getElementById('loginPinInput').value.trim();
+            const prof = appState.profiles[pendingProfileId];
+            if (prof && prof.pin === enteredPin) {
+                enterTeamProfile(pendingProfileId);
+            } else {
+                document.getElementById('pinError').style.display = 'block';
+            }
+        }
+
+        function enterTeamProfile(profileId) {
+            currentMode = 'equipe';
+            activeProfileId = profileId;
+            const prof = appState.profiles[profileId];
+
+            document.getElementById('sidebarUserName').textContent = prof.name;
+            document.getElementById('sidebarUserRole').textContent = 'Equipe HOLOC • Ideias';
+            document.getElementById('modeBadge').textContent = 'Equipe (Ideias)';
+            document.getElementById('userInput').placeholder = 'Peça ideias de oficinas, dinâmicas, eventos ou integrações...';
+            document.getElementById('historySection').style.display = 'flex';
+            document.getElementById('welcomeOverlay').style.display = 'none';
+
+            renderHistorySidebar();
+
+            const chatIds = Object.keys(prof.chats || {});
+            if (chatIds.length > 0) {
+                loadChat(chatIds[chatIds.length - 1]);
+            } else {
+                startNewChat();
+            }
+        }
+
+        // ================= ABA DE ORGANIZAÇÃO =================
+        async function openOrgLogin() {
+            await loadAppState();
+            document.getElementById('welcomeOverlay').style.display = 'flex';
+            hideAllWelcomeSteps();
+            document.getElementById('orgLoginStep').style.display = 'flex';
+            document.getElementById('orgHintDisplay').textContent = appState.config.orgHint || '';
+            document.getElementById('orgPasswordInput').value = '';
+            document.getElementById('orgLoginError').style.display = 'none';
+            document.getElementById('orgPasswordInput').focus();
+        }
+
+        function confirmOrgLogin() {
+            const pass = document.getElementById('orgPasswordInput').value.trim();
+            if (pass === appState.config.orgPassword) {
+                document.getElementById('welcomeOverlay').style.display = 'none';
+                document.getElementById('orgOverlay').style.display = 'flex';
+                renderOrgPanel();
+            } else {
+                document.getElementById('orgLoginError').style.display = 'block';
+            }
+        }
+
+        function closeOrgPanel() {
+            document.getElementById('orgOverlay').style.display = 'none';
+            if (!activeProfileId && currentMode === 'visitante') {
+                // Se ainda não entrou no chat, volta para a tela inicial
+                const hasMessages = document.getElementById('chatMessages').children.length > 0;
+                if (!hasMessages) openWelcomeScreen();
+            }
+        }
+
+        function switchOrgTab(tabName, btnEl) {
+            document.querySelectorAll('.org-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.org-section').forEach(s => s.classList.remove('active'));
+            btnEl.classList.add('active');
+            document.getElementById('orgTab-' + tabName).classList.add('active');
+        }
+
+        function renderOrgPanel() {
+            // 1. Membros oficiais
+            const membersEl = document.getElementById('officialMembersList');
+            const sortedMembers = appState.members.slice().sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            membersEl.innerHTML = sortedMembers.map(name => `
+                <div class="list-row">
+                    <span>${escapeHtml(name)}</span>
+                    <button class="danger-btn" onclick="removeOfficialMember('${escapeHtml(name).replace(/'/g, "\\'")}')">Remover</button>
+                </div>
+            `).join('');
+
+            // 2. Perfis ativos
+            const profsEl = document.getElementById('orgProfilesList');
+            const profIds = Object.keys(appState.profiles);
+            if (profIds.length === 0) {
+                profsEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum perfil criado até o momento.</p>`;
+            } else {
+                profsEl.innerHTML = profIds.map(id => {
+                    const p = appState.profiles[id];
+                    const count = Object.keys(p.chats || {}).length;
+                    return `
+                        <div class="list-row">
+                            <div class="list-row-info">
+                                <strong>${escapeHtml(p.name)}</strong>
+                                <small style="color:#9aa0a6;">${count} conversa(s) salva(s) • PIN atual: ${escapeHtml(p.pin)}</small>
+                            </div>
+                            <div class="list-row-actions">
+                                <button class="secondary-btn" onclick="resetProfilePin('${id}')">Resetar PIN (0000)</button>
+                                <button class="danger-btn" onclick="deleteProfileOrg('${id}')">Excluir</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 3. Conhecimento extra
+            const knowEl = document.getElementById('knowledgeBlocksList');
+            if (appState.knowledge.length === 0) {
+                knowEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum documento ou aviso extra cadastrado ainda.</p>`;
+            } else {
+                knowEl.innerHTML = appState.knowledge.map((item, idx) => `
+                    <div class="list-row">
+                        <div class="list-row-info">
+                            <strong>${escapeHtml(item.title)}</strong>
+                            <small style="color:#9aa0a6;">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
+                        </div>
+                        <button class="danger-btn" onclick="deleteKnowledgeBlock(${idx})">Remover</button>
+                    </div>
+                `).join('');
+            }
+
+            // 4. Relatórios
+            const logsBody = document.getElementById('logsTableBody');
+            if (appState.logs.length === 0) {
+                logsBody.innerHTML = `<tr><td colspan="4" style="color:#9aa0a6; text-align:center;">Nenhuma pergunta registrada ainda.</td></tr>`;
+            } else {
+                logsBody.innerHTML = appState.logs.slice().reverse().map(log => `
+                    <tr>
+                        <td>${escapeHtml(log.date)}</td>
+                        <td>${escapeHtml(log.mode)}</td>
+                        <td>${escapeHtml(log.user)}</td>
+                        <td>${escapeHtml(log.question)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            // 5. Configurações
+            document.getElementById('newOrgPassInput').value = appState.config.orgPassword;
+            document.getElementById('newOrgHintInput').value = appState.config.orgHint;
+            document.getElementById('configSavedMsg').style.display = 'none';
+            document.getElementById('firebaseStatusText').innerHTML = FIREBASE_DB_URL
+                ? `🟢 <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (dados salvos na nuvem em tempo real).`
+                : `🟡 <b>Modo Local (Navegador):</b> Cole o link do seu Firebase na variável <code>FIREBASE_DB_URL</code> do <code>index.html</code> para sincronizar entre todos os computadores da Fábrica Santa Amélia.`;
+        }
+
+        async function addOfficialMember() {
+            const input = document.getElementById('addMemberInput');
+            const name = input.value.trim();
+            if (!name) return;
+            if (!appState.members.includes(name)) {
+                appState.members.push(name);
+                await saveAppState();
+                renderOrgPanel();
+            }
+            input.value = '';
+        }
+
+        async function removeOfficialMember(name) {
+            appState.members = appState.members.filter(m => m !== name);
+            await saveAppState();
+            renderOrgPanel();
+        }
+
+        async function resetProfilePin(id) {
+            if (!appState.profiles[id]) return;
+            appState.profiles[id].pin = "0000";
+            await saveAppState();
+            renderOrgPanel();
+        }
+
+        async function deleteProfileOrg(id) {
+            if (!appState.profiles[id]) return;
+            delete appState.profiles[id];
+            if (activeProfileId === id) {
+                activeProfileId = null;
+                currentMode = 'visitante';
+            }
+            await saveAppState();
+            renderOrgPanel();
+        }
+
+        async function addKnowledgeBlock() {
+            const title = document.getElementById('knowTitleInput').value.trim();
+            const content = document.getElementById('knowContentInput').value.trim();
+            if (!title || !content) return;
+
+            appState.knowledge.push({ title, content, createdAt: Date.now() });
+            document.getElementById('knowTitleInput').value = '';
+            document.getElementById('knowContentInput').value = '';
+            await saveAppState();
+            renderOrgPanel();
+        }
+
+        async function deleteKnowledgeBlock(index) {
+            appState.knowledge.splice(index, 1);
+            await saveAppState();
+            renderOrgPanel();
+        }
+
+        async function saveOrgSecurity() {
+            const newPass = document.getElementById('newOrgPassInput').value.trim();
+            const newHint = document.getElementById('newOrgHintInput').value.trim();
+            if (!newPass) return;
+
+            appState.config.orgPassword = newPass;
+            appState.config.orgHint = newHint;
+            await saveAppState();
+            document.getElementById('configSavedMsg').style.display = 'block';
+        }
+
+        function exportLogsCSV() {
+            if (appState.logs.length === 0) {
+                alert("Não há perguntas registradas para exportar.");
+                return;
+            }
+            const rows = [["Data e Hora", "Modo", "Usuário", "Pergunta"]];
+            appState.logs.forEach(l => {
+                rows.push([
+                    `"${(l.date || '').replace(/"/g, '""')}"`,
+                    `"${(l.mode || '').replace(/"/g, '""')}"`,
+                    `"${(l.user || '').replace(/"/g, '""')}"`,
+                    `"${(l.question || '').replace(/"/g, '""')}"`
+                ]);
+            });
+            const csvContent = "\uFEFF" + rows.map(r => r.join(";")).join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `relatorio_ia_holoc_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function clearLogs() {
+            appState.logs = [];
+            await saveAppState();
+            renderOrgPanel();
+        }
+
+        // ================= GESTÃO DE CHATS =================
+        function startNewChat() {
+            activeChatId = 'chat_' + Date.now();
+            currentMessages = [];
+
+            if (currentMode === 'equipe' && activeProfileId) {
+                renderHistorySidebar();
+                const firstName = appState.profiles[activeProfileId].name.split(' ')[0];
+                renderWelcomeMessage(`Olá, <b>${escapeHtml(firstName)}</b>! Estou no <b>Modo Equipe</b>. Peça ideias de oficinas, dinâmicas, eventos ou integrações entre os subprojetos do HOLOC — tudo ficará salvo no seu perfil.`);
+            } else {
+                renderWelcomeMessage('Nova conversa iniciada! Como posso ajudar você hoje?');
+            }
+        }
+
+        function loadChat(chatId) {
+            if (!activeProfileId || !appState.profiles[activeProfileId]?.chats?.[chatId]) return;
+            activeChatId = chatId;
+            const chat = appState.profiles[activeProfileId].chats[chatId];
+            currentMessages = [...(chat.messages || [])];
+
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = '';
+            currentMessages.forEach(msg => appendMessageDOM(msg.role, msg.content));
+
+            renderHistorySidebar();
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function deleteChat(event, chatId) {
+            event.stopPropagation();
+            if (!activeProfileId || !appState.profiles[activeProfileId]?.chats?.[chatId]) return;
+
+            delete appState.profiles[activeProfileId].chats[chatId];
+            await saveAppState();
+
+            if (activeChatId === chatId) {
+                startNewChat();
+            } else {
+                renderHistorySidebar();
+            }
+        }
+
+        function renderHistorySidebar() {
+            const listEl = document.getElementById('chatHistoryList');
+            listEl.innerHTML = '';
+
+            if (!activeProfileId || !appState.profiles[activeProfileId]) return;
+            const chats = appState.profiles[activeProfileId].chats || {};
+            const ids = Object.keys(chats).reverse();
+
+            if (ids.length === 0) {
+                listEl.innerHTML = `<div style="padding:8px; font-size:0.8rem; color:#9aa0a6;">Nenhuma conversa salva ainda.</div>`;
+                return;
+            }
+
+            ids.forEach(id => {
+                const chat = chats[id];
+                const item = document.createElement('div');
+                item.className = 'chat-history-item' + (id === activeChatId ? ' active' : '');
+                item.onclick = () => loadChat(id);
+                item.innerHTML = `
+                    <span class="chat-title-text" title="${escapeHtml(chat.title)}">💬 ${escapeHtml(chat.title)}</span>
+                    <button class="delete-chat-btn" title="Excluir conversa" onclick="deleteChat(event, '${id}')">&times;</button>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function renderWelcomeMessage(htmlText) {
             const container = document.getElementById('chatMessages');
             container.innerHTML = `
                 <div class="msg-row bot">
                     <div class="avatar bot">H</div>
-                    <div class="bubble">Conversa reiniciada! Como posso ajudar você hoje?</div>
+                    <div class="bubble">${htmlText}</div>
                 </div>
             `;
         }
 
-        function handleKeyPress(event) {
-            if (event.key === 'Enter') sendMessage();
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
-        function formatText(text) {
-            return text
+        function formatBotText(text) {
+            return escapeHtml(text)
                 .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
                 .replace(/\n/g, '<br>');
+        }
+
+        function appendMessageDOM(role, content) {
+            const container = document.getElementById('chatMessages');
+            if (role === 'user') {
+                container.innerHTML += `
+                    <div class="msg-row user">
+                        <div class="avatar user">U</div>
+                        <div class="bubble">${escapeHtml(content)}</div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML += `
+                    <div class="msg-row bot">
+                        <div class="avatar bot">H</div>
+                        <div class="bubble">${formatBotText(content)}</div>
+                    </div>
+                `;
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') sendMessage();
         }
 
         async function sendMessage() {
@@ -298,14 +1506,31 @@
 
             if (!text) return;
 
-            messagesContainer.innerHTML += `
-                <div class="msg-row user">
-                    <div class="avatar user">U</div>
-                    <div class="bubble">${text}</div>
-                </div>
-            `;
+            appendMessageDOM('user', text);
             input.value = '';
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            // Registra no relatório da Organização
+            const userNameLog = (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId])
+                ? appState.profiles[activeProfileId].name
+                : 'Visitante';
+
+            appState.logs.push({
+                date: new Date().toLocaleString('pt-BR'),
+                mode: currentMode === 'equipe' ? 'Equipe' : 'Visitante',
+                user: userNameLog,
+                question: text
+            });
+            if (appState.logs.length > 300) appState.logs.shift();
+            saveAppState();
+
+            const historyToSend = currentMessages.slice(-8);
+            currentMessages.push({ role: 'user', content: text });
+
+            // Monta o contexto extra cadastrado na aba Organização
+            const extraContext = appState.knowledge
+                .map(k => `[${k.title}]\n${k.content}`)
+                .join('\n\n');
 
             const loadingId = 'loading-' + Date.now();
             messagesContainer.innerHTML += `
@@ -320,17 +1545,39 @@
                 const response = await fetch('/api/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: text, mode: currentMode })
+                    body: JSON.stringify({
+                        message: text,
+                        mode: currentMode,
+                        history: historyToSend,
+                        extraContext
+                    })
                 });
 
                 const data = await response.json();
                 const loadingEl = document.getElementById(loadingId);
 
                 if (response.ok && data.reply) {
-                    loadingEl.querySelector('.bubble').innerHTML = formatText(data.reply);
+                    loadingEl.querySelector('.bubble').innerHTML = formatBotText(data.reply);
                     loadingEl.querySelector('.bubble').style.color = '#e3e3e3';
+
+                    currentMessages.push({ role: 'assistant', content: data.reply });
+
+                    if (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId]) {
+                        const prof = appState.profiles[activeProfileId];
+                        if (!prof.chats) prof.chats = {};
+                        const existingTitle = prof.chats[activeChatId]?.title;
+                        const title = existingTitle || (text.length > 34 ? text.slice(0, 34) + '...' : text);
+
+                        prof.chats[activeChatId] = {
+                            title,
+                            updatedAt: Date.now(),
+                            messages: currentMessages
+                        };
+                        await saveAppState();
+                        renderHistorySidebar();
+                    }
                 } else {
-                    loadingEl.querySelector('.bubble').innerHTML = `<b style="color:#ffb703;">Aviso:</b> ${data.error || 'Erro ao conectar com o servidor.'}`;
+                    loadingEl.querySelector('.bubble').innerHTML = `<b style="color:#ffb703;">Aviso:</b> ${escapeHtml(data.error || 'Erro ao conectar com o servidor.')}`;
                 }
             } catch (error) {
                 const loadingEl = document.getElementById(loadingId);
