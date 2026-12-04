@@ -1,95 +1,74 @@
-import { holocContext } from './dados.js';
-
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
-        return res.status(405).json({ error: 'Método não permitido' });
+        return res.status(405).json({ error: 'Método não permitido.' });
     }
 
-    const { message, mode = 'visitante' } = req.body || {};
-    const GROQ_API_KEY = process.env.GROQ_API_KEY;
+    const { message, mode = 'visitante', history = [], extraContext = '' } = req.body || {};
 
-    if (!GROQ_API_KEY) {
-        return res.status(500).json({ error: 'Chave GROQ_API_KEY não configurada na Vercel.' });
+    if (!message || typeof message !== 'string') {
+        return res.status(400).json({ error: 'Mensagem inválida.' });
     }
 
-    const agora = new Date();
-    const dataAtual = agora.toLocaleDateString('pt-BR', {
-        timeZone: 'America/Fortaleza',
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    });
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) {
+        return res.status(500).json({ error: 'Chave da API não configurada no servidor.' });
+    }
 
-    const isEquipe = mode === 'equipe';
+    const systemPrompt = `Você é a IA do HOLOC (Espaço Transdisciplinar de Desenvolvimento Humano e Profissional), ligado à Universidade Federal do Maranhão (UFMA) e localizado na Fábrica Santa Amélia, em São Luís - MA.
 
-    const instrucaoModo = isEquipe
-        ? `MODO EQUIPE (CONSULTOR CRIATIVO ATIVO): O usuário faz parte da equipe do HOLOC e busca ideias, planejamentos, dinâmicas, oficinas ou ações de extensão. Use toda a sua criatividade e conhecimento sobre extensão universitária, metodologias ativas, economia criativa, hospitalidade e ODS da ONU. Cruze os subprojetos do HOLOC e adapte as ideias à estrutura da Fábrica Santa Amélia e ao contexto de São Luís (MA). Estruture as sugestões com: Nome da Ação, Objetivo, Subprojetos Integrados e Passo a Passo Prático.`
-        : `MODO VISITANTE (ATENDIMENTO INSTITUCIONAL): Seja claro, acolhedor e objetivo, usando listas verticais quando listar múltiplos itens. Baseie-se estritamente nos dados oficiais do HOLOC para fatos, nomes, endereços e subprojetos. Se o usuário pedir ideias ou sugestões criativas mesmo neste modo, você pode ajudar com criatividade mantendo o respeito às informações oficiais. Para dúvidas factuais fora do escopo, oriente o contato via holoc.canva@gmail.com ou Instagram @holoc.ufma.`;
+INFORMAÇÕES INSTITUCIONAIS DO HOLOC:
+- Fundação e Coordenação: Idealizado e coordenado pelo Prof. Cairo Cezar Braga de Sousa e pela Profa. Cristiane Rego Oliveira.
+- Frentes e Subprojetos: Atua em Extensão e Pesquisa com iniciativas como QualificaTUR, EnvelheSER 60+, FloreSER, entre outras ações voltadas ao desenvolvimento humano, profissional e comunitário.
+- Canais oficiais de contato: E-mail holoc.canva@gmail.com e Instagram @holoc.ufma.
 
-    // Modelos configurados na sua conta + descoberta automática dos modelos liberados na chave
-    let modelsToTry = ["groq/compound-mini", "groq/compound", "qwen/qwen3.8-27b"];
+REGRAS OBRIGATÓRIAS DE COMUNICAÇÃO E PRIVACIDADE:
+1. NUNCA mencione sistemas internos, "sistema de ponto", "lista sincronizada", "banco de dados" ou limitações técnicas sobre acesso à lista da equipe.
+2. Sempre utilize os dados fornecidos no bloco de contexto atualizado abaixo como fonte oficial para responder sobre os nomes dos professores, coordenadores e integrantes de Extensão e Pesquisa.
+3. No MODO VISITANTE:
+   - Você pode informar livremente os nomes dos integrantes, professores/coordenação, suas frentes de atuação (Extensão ou Pesquisa) e os detalhes públicos dos projetos.
+   - Se alguém perguntar dias em que qualquer pessoa vai ao HOLOC, horários, carga horária acumulada, escalas ou informações pessoais, responda de forma educada e direta que essas informações são secretas e restritas ao acesso interno da equipe.
+4. No MODO EQUIPE:
+   - Responda com precisão quando o integrante autenticado perguntar sobre suas próprias horas acumuladas, total de dias comparecidos, datas e horários registrados.
+   - Se o integrante perguntar sobre as horas, dias de comparecimento ou dados pessoais de outro colega, informe que os registros individuais são secretos e visíveis apenas no perfil de cada integrante.
+
+${extraContext ? `\nCONTEXTO ATUALIZADO DO HOLOC:\n${extraContext}` : ''}`;
+
+    const sanitizedHistory = Array.isArray(history)
+        ? history
+              .filter(item => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
+              .slice(-8)
+        : [];
 
     try {
-        const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
-            headers: { 'Authorization': `Bearer ${GROQ_API_KEY}` }
+        const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                temperature: 0.4,
+                max_tokens: 1024,
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    ...sanitizedHistory,
+                    { role: 'user', content: message }
+                ]
+            })
         });
-        if (modelsRes.ok) {
-            const modelsJson = await modelsRes.json();
-            const availableIds = (modelsJson.data || [])
-                .map(m => m.id)
-                .filter(id => !id.includes('whisper') && !id.includes('tts') && !id.includes('guard'));
 
-            modelsToTry = [...new Set([...modelsToTry, ...availableIds])];
-        }
-    } catch (e) {
-        // Segue com a lista padrão caso a consulta de modelos falhe
-    }
+        const data = await groqResponse.json();
 
-    let responseData = null;
-    let success = false;
-    let lastError = 'Não foi possível conectar aos modelos da Groq no momento.';
-
-    for (let modelName of modelsToTry) {
-        try {
-            const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${GROQ_API_KEY}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    model: modelName,
-                    max_tokens: 2048,
-                    temperature: isEquipe ? 0.85 : 0.35,
-                    messages: [
-                        {
-                            role: "system",
-                            content: `Data atual do sistema: ${dataAtual}.\n\n${holocContext}\n\n${instrucaoModo}`
-                        },
-                        { role: "user", content: message }
-                    ]
-                })
+        if (!groqResponse.ok) {
+            return res.status(groqResponse.status).json({
+                error: data?.error?.message || 'Erro ao processar resposta na IA.'
             });
-
-            const data = await response.json();
-            if (response.ok) {
-                responseData = data;
-                success = true;
-                break;
-            } else {
-                lastError = `(${modelName}) ${data?.error?.message || `Erro HTTP ${response.status}`}`;
-            }
-        } catch (e) {
-            lastError = e.message;
         }
-    }
 
-    if (success && responseData) {
-        let reply = responseData.choices?.[0]?.message?.content || "Desculpe, ocorreu um erro ao gerar a resposta.";
-        reply = reply.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
+        const reply = data?.choices?.[0]?.message?.content?.trim() || 'Não consegui gerar uma resposta no momento.';
         return res.status(200).json({ reply });
-    } else {
-        return res.status(500).json({ error: lastError });
+    } catch (error) {
+        return res.status(500).json({ error: 'Falha interna ao consultar o modelo de IA.' });
     }
 }
