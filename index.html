@@ -852,7 +852,7 @@
             color: var(--accent-secondary);
         }
 
-        /* Resumo rápido do ponto na barra lateral (Modo Equipe) */
+        /* Resumo rápido individual na barra lateral (Modo Equipe) */
         .ponto-mini-card {
             display: none;
             background-color: var(--bg-primary);
@@ -1555,7 +1555,7 @@
             <button class="switch-btn" onclick="openWelcomeScreen()">Trocar</button>
         </div>
 
-        <!-- Card rápido de frequência (visível apenas no Modo Equipe) -->
+        <!-- Card rápido individual na barra lateral (visível apenas no Modo Equipe) -->
         <div class="ponto-mini-card" id="pontoMiniCard">
             <div class="ponto-mini-top">
                 <span id="pontoMiniCategory">⏱️ Minha Frequência</span>
@@ -2072,6 +2072,29 @@
             };
         }
 
+        function getTopWeekdaysSummary(daysList) {
+            if (!daysList || daysList.length === 0) return 'sem dias registrados';
+            const dayNames = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+            const counts = {};
+            daysList.forEach(d => {
+                const s = String(d.date || '').trim();
+                let dt = null;
+                const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+                if (br) dt = new Date(Number(br[3]), Number(br[2]) - 1, Number(br[1]));
+                else {
+                    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    if (iso) dt = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+                }
+                if (dt && !Number.isNaN(dt.getTime())) {
+                    const w = dayNames[dt.getDay()];
+                    counts[w] = (counts[w] || 0) + 1;
+                }
+            });
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            if (sorted.length === 0) return 'dias variados';
+            return sorted.map(([w, c]) => `${w} (${c}x)`).join(', ');
+        }
+
         function getUserCurrentCategory(userName) {
             const norm = normalizeCompare(userName);
             const found = pontoMembers.find(m => normalizeCompare(m.name) === norm);
@@ -2220,7 +2243,7 @@
                 const stats = calculateUserAttendance(memberName);
 
                 let attendanceText =
-                    `=== DADOS INDIVIDUAIS DO INTEGRANTE AUTENTICADO ===\n` +
+                    `=== DADOS INDIVIDUAIS DO INTEGRANTE AUTENTICADO (PADRÃO) ===\n` +
                     `Integrante: ${memberName}\n` +
                     `Frente de atuação: ${category}\n` +
                     `Total de dias comparecidos: ${stats.totalDays} dia(s)\n` +
@@ -2239,12 +2262,36 @@
                         ).join('\n') + '\n';
                 }
 
+                // Dados da equipe para consulta sob demanda no chat
+                const allNamesMap = new Map();
+                pontoMembers.forEach(m => allNamesMap.set(normalizeCompare(m.name), m.name));
+                pontoRegistros.forEach(r => {
+                    const norm = normalizeCompare(r.nome);
+                    if (norm && !allNamesMap.has(norm)) allNamesMap.set(norm, r.nome);
+                });
+
+                const teamStatsList = Array.from(allNamesMap.values())
+                    .map(name => ({
+                        name,
+                        category: getUserCurrentCategory(name),
+                        stats: calculateUserAttendance(name)
+                    }))
+                    .sort((a, b) => b.stats.totalMinutes - a.stats.totalMinutes);
+
+                if (teamStatsList.length > 0) {
+                    attendanceText +=
+                        `\n=== DADOS GERAIS DA EQUIPE HOLOC (USAR SOMENTE SE O USUÁRIO PERGUNTAR SOBRE OUTRAS PESSOAS OU RANKING) ===\n` +
+                        teamStatsList.map((item, idx) =>
+                            `${idx + 1}. ${item.name} (${item.category}): ${item.stats.formattedTotalHours} em ${item.stats.totalDays} dia(s) | Frequência: ${getTopWeekdaysSummary(item.stats.daysList)}`
+                        ).join('\n') + '\n';
+                }
+
                 attendanceText +=
-                    `\n[REGRAS DE RESPOSTA E PRIVACIDADE INTERNA]\n` +
+                    `\n[REGRAS DE RESPOSTA INTERNA (MODO EQUIPE)]\n` +
                     `- NUNCA use tabelas em Markdown (com barras | ou linhas |---|). Use apenas frases curtas e listas simples com marcador (•) e negrito.\n` +
-                    `- Se ${memberName} perguntar "quais dias eu costumo ir?" ou sobre frequência geral, responda PRIMEIRO de forma direta quais dias da semana são mais recorrentes (ex.: terças e quintas-feiras) e o total de horas. Só liste todas as datas detalhadas se a pessoa pedir o histórico completo.\n` +
-                    `- Use os dados acima para responder com precisão quando ${memberName} perguntar sobre suas próprias horas, dias comparecidos ou horários.\n` +
-                    `- Se ${memberName} perguntar sobre horas, dias de comparecimento ou dados pessoais de OUTRO integrante da equipe, informe que os registros individuais são secretos e visíveis apenas no perfil de cada pessoa.`;
+                    `- POR PADRÃO, responda EXCLUSIVAMENTE com os dados de ${memberName}. NÃO cite horas, ranking ou dias de outros colegas a menos que ${memberName} pergunte explicitamente sobre outra pessoa ou sobre o ranking/equipe.\n` +
+                    `- Se ${memberName} perguntar explicitamente sobre horas, dias de frequência ou ranking de outros integrantes (ex.: "quem tem mais horas?", "quais dias fulano vai?"), consulte a lista geral da equipe acima e responda normalmente.\n` +
+                    `- Se ${memberName} perguntar "quais dias eu costumo ir?" ou sobre sua frequência geral, responda PRIMEIRO de forma direta quais dias da semana são mais recorrentes e o total de horas. Só liste todas as datas detalhadas se a pessoa pedir o histórico completo.`;
 
                 blocks.push(attendanceText);
             }
