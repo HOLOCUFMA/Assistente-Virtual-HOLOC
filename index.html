@@ -34,6 +34,7 @@
             background-color: var(--bg-primary);
             color: var(--text-primary);
             height: 100vh;
+            height: 100dvh;
             display: flex;
             overflow: hidden;
         }
@@ -1008,6 +1009,7 @@
             display: flex;
             flex-direction: column;
             height: 100vh;
+            height: 100dvh;
             background-color: var(--bg-primary);
             min-width: 0;
         }
@@ -1021,6 +1023,7 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
+            flex-shrink: 0;
         }
         .header-left {
             display: flex;
@@ -1157,7 +1160,9 @@
         .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
 
         .input-wrapper {
-            padding: 16px 12% 24px;
+            padding: 12px 12% calc(18px + env(safe-area-inset-bottom, 0px));
+            flex-shrink: 0;
+            background-color: var(--bg-primary);
         }
         .input-box {
             display: flex;
@@ -1165,8 +1170,9 @@
             background-color: var(--bg-surface);
             border: 1px solid var(--border-subtle);
             border-radius: 28px;
-            padding: 8px 12px 8px 20px;
-            gap: 10px;
+            padding: 6px 8px 6px 16px;
+            gap: 8px;
+            width: 100%;
             transition: border-color 0.25s, box-shadow 0.25s;
         }
         .input-box:focus-within {
@@ -1175,10 +1181,11 @@
         }
         .input-box input {
             flex: 1;
+            min-width: 0;
             background: transparent;
             border: none;
             color: var(--text-primary);
-            font-size: 0.95rem;
+            font-size: 16px;
             outline: none;
         }
         .send-btn {
@@ -1187,6 +1194,8 @@
             border: none;
             width: 38px;
             height: 38px;
+            min-width: 38px;
+            flex-shrink: 0;
             border-radius: 50%;
             font-size: 1rem;
             font-weight: bold;
@@ -1245,7 +1254,13 @@
             }
             .mobile-logo { display: block; }
             .mobile-actions { display: flex; }
-            .chat-messages, .input-wrapper { padding-left: 16px; padding-right: 16px; }
+            .chat-messages {
+                padding-left: 14px;
+                padding-right: 14px;
+            }
+            .input-wrapper {
+                padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+            }
         }
 
         @media (max-width: 440px) {
@@ -1615,6 +1630,23 @@
             document.getElementById('appSidebar').classList.remove('open');
             document.getElementById('sidebarBackdrop').classList.remove('open');
         }
+
+        function updateResponsivePlaceholder() {
+            const inputEl = document.getElementById('userInput');
+            if (!inputEl) return;
+            const isMobile = window.innerWidth <= 768;
+            if (currentMode === 'equipe') {
+                inputEl.placeholder = isMobile
+                    ? 'Pergunte suas horas ou peça ideias...'
+                    : 'Pergunte suas horas, dias de frequência ou peça ideias para o HOLOC...';
+            } else {
+                inputEl.placeholder = isMobile
+                    ? 'Digite sua dúvida sobre o HOLOC...'
+                    : 'Digite a sua dúvida sobre os projetos ou equipe...';
+            }
+        }
+
+        window.addEventListener('resize', updateResponsivePlaceholder);
 
         function normalizeCompare(str) {
             return String(str || '')
@@ -2395,6 +2427,7 @@
         }
 
         loadAppState();
+        updateResponsivePlaceholder();
 
         // ================= NAVEGAÇÃO TELA INICIAL =================
         function hideAllWelcomeSteps() {
@@ -2428,7 +2461,7 @@
             document.getElementById('sidebarUserName').textContent = 'Visitante';
             document.getElementById('sidebarUserRole').textContent = 'Modo Institucional';
             document.getElementById('modeBadge').textContent = 'Visitante';
-            document.getElementById('userInput').placeholder = 'Digite a sua dúvida sobre os projetos ou equipe...';
+            updateResponsivePlaceholder();
             document.getElementById('historySection').style.display = 'none';
             document.getElementById('pontoMiniCard').style.display = 'none';
             document.getElementById('welcomeOverlay').style.display = 'none';
@@ -2623,7 +2656,7 @@
             document.getElementById('sidebarUserName').textContent = prof.name;
             document.getElementById('sidebarUserRole').textContent = 'Equipe HOLOC';
             document.getElementById('modeBadge').textContent = 'Equipe';
-            document.getElementById('userInput').placeholder = 'Pergunte suas horas, dias de frequência ou peça ideias para o HOLOC...';
+            updateResponsivePlaceholder();
             document.getElementById('historySection').style.display = 'flex';
             document.getElementById('pontoMiniCard').style.display = 'flex';
             document.getElementById('welcomeOverlay').style.display = 'none';
