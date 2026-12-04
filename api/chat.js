@@ -27,7 +27,25 @@ export default async function handler(req, res) {
         ? `MODO EQUIPE (CONSULTOR CRIATIVO ATIVO): O usuário faz parte da equipe do HOLOC e busca ideias, planejamentos, dinâmicas, oficinas ou ações de extensão. Use toda a sua criatividade e conhecimento sobre extensão universitária, metodologias ativas, economia criativa, hospitalidade e ODS da ONU. Cruze os subprojetos do HOLOC e adapte as ideias à estrutura da Fábrica Santa Amélia e ao contexto de São Luís (MA). Estruture as sugestões com: Nome da Ação, Objetivo, Subprojetos Integrados e Passo a Passo Prático.`
         : `MODO VISITANTE (ATENDIMENTO INSTITUCIONAL): Seja claro, acolhedor e objetivo, usando listas verticais quando listar múltiplos itens. Baseie-se estritamente nos dados oficiais do HOLOC para fatos, nomes, endereços e subprojetos. Se o usuário pedir ideias ou sugestões criativas mesmo neste modo, você pode ajudar com criatividade mantendo o respeito às informações oficiais. Para dúvidas factuais fora do escopo, oriente o contato via holoc.canva@gmail.com ou Instagram @holoc.ufma.`;
 
-    const modelsToTry = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+    // Modelos configurados na sua conta + descoberta automática dos modelos liberados na chave
+    let modelsToTry = ["groq/compound-mini", "groq/compound", "qwen/qwen3.8-27b"];
+
+    try {
+        const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+            headers: { 'Authorization': `Bearer ${GROQ_API_KEY}` }
+        });
+        if (modelsRes.ok) {
+            const modelsJson = await modelsRes.json();
+            const availableIds = (modelsJson.data || [])
+                .map(m => m.id)
+                .filter(id => !id.includes('whisper') && !id.includes('tts') && !id.includes('guard'));
+
+            modelsToTry = [...new Set([...modelsToTry, ...availableIds])];
+        }
+    } catch (e) {
+        // Segue com a lista padrão caso a consulta de modelos falhe
+    }
+
     let responseData = null;
     let success = false;
     let lastError = 'Não foi possível conectar aos modelos da Groq no momento.';
@@ -60,7 +78,7 @@ export default async function handler(req, res) {
                 success = true;
                 break;
             } else {
-                lastError = data?.error?.message || `Erro HTTP ${response.status}`;
+                lastError = `(${modelName}) ${data?.error?.message || `Erro HTTP ${response.status}`}`;
             }
         } catch (e) {
             lastError = e.message;
@@ -68,7 +86,8 @@ export default async function handler(req, res) {
     }
 
     if (success && responseData) {
-        const reply = responseData.choices?.[0]?.message?.content || "Desculpe, ocorreu um erro ao gerar a resposta.";
+        let reply = responseData.choices?.[0]?.message?.content || "Desculpe, ocorreu um erro ao gerar a resposta.";
+        reply = reply.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
         return res.status(200).json({ reply });
     } else {
         return res.status(500).json({ error: lastError });
