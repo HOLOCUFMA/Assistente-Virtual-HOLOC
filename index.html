@@ -428,8 +428,27 @@
             flex: 1;
         }
         .hint-inline {
-            font-size: 0.8rem;
-            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            background-color: rgba(255, 145, 0, 0.14);
+            border: 1px solid rgba(255, 145, 0, 0.42);
+            border-left: 3px solid var(--accent-secondary);
+            color: #ffd180;
+            font-size: 0.85rem;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .hint-inline::before {
+            content: '💡';
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+        .hint-inline:empty {
+            display: none;
         }
         .primary-btn {
             background: var(--accent-gradient);
@@ -1232,7 +1251,7 @@
                     <h2>⚙️ Acesso à Organização</h2>
                     <button class="back-link" onclick="backToRoles()">← Voltar</button>
                 </div>
-                <p id="orgHintDisplay" style="font-size:0.85rem; color:var(--text-secondary);"></p>
+                <p class="hint-inline" id="orgHintDisplay"></p>
                 <div class="form-group">
                     <label>Senha da Organização</label>
                     <input type="password" id="orgPasswordInput" placeholder="Digite a senha administrativa" onkeypress="if(event.key==='Enter') confirmOrgLogin()">
