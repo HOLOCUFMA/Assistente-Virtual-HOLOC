@@ -868,7 +868,7 @@
                     </div>
                     <div class="form-group">
                         <label>Dica de Senha (exibida na tela de login)</label>
-                        <input type="text" id="newOrgHintInput" placeholder="Ex: Nome do projeto + ano">
+                        <input type="text" id="newOrgHintInput" placeholder="Ex: Mesma senha mestra da administração do ponto">
                     </div>
                     <div class="success-text" id="configSavedMsg">Configurações salvas com sucesso!</div>
                     <button class="primary-btn" onclick="saveOrgSecurity()">Salvar Nova Senha</button>
@@ -938,6 +938,8 @@
         const FIREBASE_DB_URL = "";
 
         const STORAGE_KEY = 'holoc_ia_state_v2';
+        const DEFAULT_ORG_PASS = "holoc@canva2023";
+        const DEFAULT_ORG_HINT = "Dica: mesma senha mestra da administração do sistema de ponto";
 
         const DEFAULT_MEMBERS = [
             "Ana Beatriz Costa e Costa",
@@ -958,8 +960,8 @@
             knowledge: [],
             logs: [],
             config: {
-                orgPassword: "holoc2026",
-                orgHint: "Dica: nome do projeto em minúsculo + ano atual"
+                orgPassword: DEFAULT_ORG_PASS,
+                orgHint: DEFAULT_ORG_HINT
             }
         };
 
@@ -971,14 +973,22 @@
 
         function normalizeState(raw) {
             const safe = raw && typeof raw === 'object' ? raw : {};
+            const savedPass = safe.config?.orgPassword;
+            const resolvedPass = (!savedPass || savedPass === "holoc2026") ? DEFAULT_ORG_PASS : savedPass;
+
+            const savedHint = safe.config?.orgHint;
+            const resolvedHint = (!savedHint || savedHint === "Dica: nome do projeto em minúsculo + ano atual")
+                ? DEFAULT_ORG_HINT
+                : savedHint;
+
             return {
                 members: Array.isArray(safe.members) && safe.members.length > 0 ? safe.members : [...DEFAULT_MEMBERS],
                 profiles: safe.profiles && typeof safe.profiles === 'object' ? safe.profiles : {},
                 knowledge: Array.isArray(safe.knowledge) ? safe.knowledge : [],
                 logs: Array.isArray(safe.logs) ? safe.logs : [],
                 config: {
-                    orgPassword: safe.config?.orgPassword || "holoc2026",
-                    orgHint: safe.config?.orgHint || "Dica: nome do projeto em minúsculo + ano atual"
+                    orgPassword: resolvedPass,
+                    orgHint: resolvedHint
                 }
             };
         }
@@ -1002,7 +1012,6 @@
                             appState = normalizeState(cloudData);
                             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                         } else {
-                            // Inicializa o nó no Firebase na primeira conexão
                             await saveAppState();
                         }
                     }
@@ -1201,7 +1210,6 @@
         function closeOrgPanel() {
             document.getElementById('orgOverlay').style.display = 'none';
             if (!activeProfileId && currentMode === 'visitante') {
-                // Se ainda não entrou no chat, volta para a tela inicial
                 const hasMessages = document.getElementById('chatMessages').children.length > 0;
                 if (!hasMessages) openWelcomeScreen();
             }
@@ -1510,7 +1518,6 @@
             input.value = '';
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-            // Registra no relatório da Organização
             const userNameLog = (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId])
                 ? appState.profiles[activeProfileId].name
                 : 'Visitante';
@@ -1527,7 +1534,6 @@
             const historyToSend = currentMessages.slice(-8);
             currentMessages.push({ role: 'user', content: text });
 
-            // Monta o contexto extra cadastrado na aba Organização
             const extraContext = appState.knowledge
                 .map(k => `[${k.title}]\n${k.content}`)
                 .join('\n\n');
