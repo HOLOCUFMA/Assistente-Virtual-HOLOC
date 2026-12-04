@@ -1,26 +1,33 @@
 import { holocContext } from './dados.js';
 
 export default async function handler(req, res) {
-    // Garante que a API só aceite envio de mensagens
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Método não permitido' });
     }
 
-    const { message } = req.body;
-    
-    // A chave que vai ficar escondida lá no painel do Vercel
-    const GROQ_API_KEY = process.env.GROQ_API_KEY; 
+    const { message, mode = 'visitante' } = req.body;
+    const GROQ_API_KEY = process.env.GROQ_API_KEY;
 
     if (!GROQ_API_KEY) {
-        return res.status(500).json({ error: 'Chave da API não configurada no servidor.' });
+        return res.status(500).json({ error: 'Chave GROQ_API_KEY não configurada na Vercel.' });
     }
 
-    // Pega a data e a hora exatas ajustadas para o fuso horário de São Luís (America/Fortaleza)
     const agora = new Date();
-    const dataAtual = agora.toLocaleDateString('pt-BR', { timeZone: 'America/Fortaleza', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    const horaAtual = agora.toLocaleTimeString('pt-BR', { timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit' });
+    const dataAtual = agora.toLocaleDateString('pt-BR', {
+        timeZone: 'America/Fortaleza',
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
 
-    const modelsToTry = ["groq/compound-mini", "groq/compound", "qwen/qwen3.8-27b"];
+    const isEquipe = mode === 'equipe';
+
+    const instrucaoModo = isEquipe
+        ? `MODO EQUIPE (CONSULTOR CRIATIVO ATIVO): O usuário faz parte da equipe do HOLOC e busca ideias, planejamentos, dinâmicas, oficinas ou ações de extensão. Use toda a sua criatividade e conhecimento sobre extensão universitária, metodologias ativas, economia criativa, hospitalidade e ODS da ONU. Cruze os subprojetos do HOLOC e adapte as ideias à estrutura da Fábrica Santa Amélia e ao contexto de São Luís (MA). Estruture as sugestões com: Nome da Ação, Objetivo, Subprojetos Integrados e Passo a Passo Prático.`
+        : `MODO VISITANTE (ATENDIMENTO INSTITUCIONAL): Seja claro, acolhedor e objetivo, usando listas verticais quando listar múltiplos itens. Baseie-se estritamente nos dados oficiais do HOLOC para fatos, nomes, endereços e subprojetos. Se o usuário pedir ideias ou sugestões criativas mesmo neste modo, você pode ajudar com criatividade mantendo o respeito às informações oficiais. Para dúvidas factuais fora do escopo, oriente o contato via holoc.canva@gmail.com ou Instagram @holoc.ufma.`;
+
+    const modelsToTry = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
     let responseData = null;
     let success = false;
 
@@ -34,12 +41,12 @@ export default async function handler(req, res) {
                 },
                 body: JSON.stringify({
                     model: modelName,
-                    max_tokens: 1024,
-                    temperature: 0.7, 
+                    max_tokens: 2048,
+                    temperature: isEquipe ? 0.85 : 0.35,
                     messages: [
-                        { 
-                            role: "system", 
-                            content: `Informação temporal do sistema: Hoje é ${dataAtual}, às ${horaAtual}.\n\n` + holocContext + `\n\nAtue como um consultor criativo e especialista em projetos de extensão universitária da UFMA. REGRA CRUCIAL DE DATAS: Quando o utilizador pedir o 'próximo dia comemorativo' ou 'próxima data', deves analisar rigorosamente o calendário cronológico a partir de hoje (${dataAtual}) e escolher a data comemorativa ou campanha mais próxima que ocorre a seguir (em outubro, novembro, dezembro de 2026, etc.), proibindo terminantemente saltar para meses distantes (como março) a menos que explicitamente solicitado. Forneça sugestões práticas, inovadoras, detalhadas e estruturadas (com público-alvo, formato e objetivos) para essa data real mais próxima.` 
+                        {
+                            role: "system",
+                            content: `Data atual do sistema: ${dataAtual}.\n\n${holocContext}\n\n${instrucaoModo}`
                         },
                         { role: "user", content: message }
                     ]
@@ -50,16 +57,15 @@ export default async function handler(req, res) {
             if (response.ok) {
                 responseData = data;
                 success = true;
-                break; // Sucesso! Sai da tentativa de modelos
+                break;
             }
         } catch (e) {
-            // Se um modelo falhar, ele tenta o próximo silenciosamente
+            // Tenta o próximo modelo da lista
         }
     }
 
-    // Se deu certo, devolve a resposta para o chat visual
     if (success && responseData) {
-        const reply = responseData.choices?.[0]?.message?.content || "Desculpe, ocorreu um erro.";
+        const reply = responseData.choices?.[0]?.message?.content || "Desculpe, ocorreu um erro ao gerar a resposta.";
         return res.status(200).json({ reply });
     } else {
         return res.status(500).json({ error: 'Não foi possível conectar aos modelos da Groq no momento.' });

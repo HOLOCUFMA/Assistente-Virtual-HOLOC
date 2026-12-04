@@ -5,82 +5,290 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IA do HOLOC</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #131314; color: #e3e3e3; height: 100vh; display: flex; }
-        
-        /* Barra lateral (Sidebar) */
-        .sidebar { width: 260px; background-color: #1e1f20; padding: 20px; display: flex; flex-direction: column; border-right: 1px solid #333; }
-        .sidebar h2 { color: #ffb703; font-size: 1.2rem; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
-        .new-chat-btn { background-color: #282a2c; color: #e3e3e3; border: none; padding: 12px 15px; border-radius: 8px; cursor: pointer; text-align: left; font-size: 1rem; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
-        .new-chat-btn:hover { background-color: #333538; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #131314;
+            color: #e3e3e3;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Barra Lateral */
+        .sidebar {
+            width: 260px;
+            background-color: #1e1f20;
+            padding: 18px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            border-right: 1px solid #2d2f31;
+        }
+        .brand {
+            color: #ffb703;
+            font-size: 1.15rem;
+            font-weight: bold;
+            padding: 4px 8px;
+        }
+        .new-chat-btn {
+            background-color: #282a2c;
+            color: #e3e3e3;
+            border: 1px solid #3c4043;
+            padding: 10px 14px;
+            border-radius: 20px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        .new-chat-btn:hover {
+            background-color: #333537;
+        }
+
+        .mode-section {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .mode-label {
+            font-size: 0.75rem;
+            color: #9aa0a6;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding-left: 8px;
+        }
+        .mode-btn {
+            background-color: transparent;
+            color: #c4c7c5;
+            border: 1px solid #3c4043;
+            padding: 10px 12px;
+            border-radius: 10px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .mode-btn:hover {
+            background-color: #282a2c;
+        }
+        .mode-btn.active {
+            background-color: rgba(255, 183, 3, 0.15);
+            border-color: #ffb703;
+            color: #ffb703;
+            font-weight: 600;
+        }
 
         /* Área Principal */
-        .main-content { flex: 1; display: flex; flex-direction: column; position: relative; }
-        .header { padding: 20px; text-align: center; font-size: 1.2rem; font-weight: bold; color: #ccc; border-bottom: 1px solid #333; background-color: #131314; }
-        
-        /* Área de Mensagens (Chat) */
-        .chat-container { flex: 1; overflow-y: auto; padding: 40px 15%; display: flex; flex-direction: column; gap: 30px; scroll-behavior: smooth; }
-        
-        .message-wrapper { display: flex; gap: 20px; width: 100%; }
-        .message-wrapper.user { flex-direction: row-reverse; }
-        
-        /* Ícones de Perfil (Avatares) */
-        .avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 1.2rem; flex-shrink: 0; }
-        .avatar.bot { background-color: #1e293b; color: #ffb703; border: 1px solid #334155; }
-        .avatar.user { background-color: #ffb703; color: #0c1017; }
-        
-        /* Textos das Mensagens */
-        .message { max-width: 85%; line-height: 1.7; font-size: 1.05rem; padding-top: 8px; }
-        .message-wrapper.user .message { background-color: #282a2c; padding: 15px 20px; border-radius: 20px; border-top-right-radius: 5px; margin-top: -8px; }
-        
-        /* Formatação das Respostas da IA */
-        .message b { color: #ffb703; }
-        .message br { margin-bottom: 8px; display: block; }
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        .top-header {
+            padding: 16px 24px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.05rem;
+            border-bottom: 1px solid #2d2f31;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .mode-badge {
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 12px;
+            background-color: #282a2c;
+            color: #ffb703;
+            border: 1px solid #ffb703;
+        }
 
-        /* Área de Digitação (Input) */
-        .input-container { padding: 30px 15%; background-color: #131314; }
-        .input-box { display: flex; background-color: #1e1f20; border-radius: 30px; padding: 10px 20px; border: 1px solid #333; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-        .input-box:focus-within { border-color: #ffb703; background-color: #282a2c; }
-        .input-box input { flex: 1; background: transparent; border: none; color: white; font-size: 1rem; outline: none; padding: 10px; }
-        .input-box button { background-color: #ffb703; color: #131314; border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; font-weight: bold; font-size: 1.2rem; display: flex; justify-content: center; align-items: center; transition: 0.2s; }
-        .input-box button:hover { transform: scale(1.05); background-color: #ffc83d; }
-        
-        /* Efeito "Pensando..." */
-        .loading { color: #888; font-style: italic; font-size: 0.95rem; }
+        .chat-messages {
+            flex: 1;
+            padding: 24px 12%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .msg-row {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        .msg-row.user {
+            flex-direction: row-reverse;
+        }
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+        .avatar.bot {
+            background-color: #1e293b;
+            color: #ffb703;
+            border: 1px solid #ffb703;
+        }
+        .avatar.user {
+            background-color: #ffb703;
+            color: #131314;
+        }
+        .bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+        .msg-row.bot .bubble {
+            background-color: transparent;
+            color: #e3e3e3;
+            padding-left: 0;
+        }
+        .msg-row.user .bubble {
+            background-color: #282a2c;
+            color: #f8fafc;
+        }
+
+        /* Área de Input */
+        .input-wrapper {
+            padding: 16px 12% 24px;
+        }
+        .input-box {
+            display: flex;
+            align-items: center;
+            background-color: #1e1f20;
+            border: 1px solid #ffb703;
+            border-radius: 28px;
+            padding: 8px 12px 8px 20px;
+            gap: 10px;
+        }
+        .input-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #f8fafc;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        .send-btn {
+            background-color: #ffb703;
+            color: #131314;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .send-btn:hover {
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .chat-messages, .input-wrapper { padding-left: 16px; padding-right: 16px; }
+        }
     </style>
 </head>
 <body>
 
-    <!-- Barra Lateral -->
-    <div class="sidebar">
-        <h2>✨ IA do HOLOC</h2>
-        <button class="new-chat-btn" onclick="location.reload()">+ Novo Chat</button>
-    </div>
+    <aside class="sidebar">
+        <div class="brand">✨ IA do HOLOC</div>
+        <button class="new-chat-btn" onclick="resetChat()">+ Novo Chat</button>
 
-    <!-- Conteúdo Principal -->
-    <div class="main-content">
-        <div class="header">Assistente Virtual HOLOC</div>
-        
-        <!-- Onde as mensagens aparecem -->
-        <div class="chat-container" id="chatMessages">
-            <div class="message-wrapper">
+        <div class="mode-section">
+            <span class="mode-label">Modo de Operação</span>
+            <button id="btnVisitante" class="mode-btn active" onclick="setMode('visitante')">
+                🏛️ Modo Visitante<br><small style="color:#9aa0a6;">Dúvidas institucionais</small>
+            </button>
+            <button id="btnEquipe" class="mode-btn" onclick="setMode('equipe')">
+                💡 Modo Equipe (Ideias)<br><small style="color:#9aa0a6;">Oficinas, dinâmicas e ações</small>
+            </button>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="top-header">
+            <span>Assistente Virtual HOLOC</span>
+            <span id="modeBadge" class="mode-badge">Visitante</span>
+        </header>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg-row bot">
                 <div class="avatar bot">H</div>
-                <div class="message">Olá! Sou a Inteligência Artificial do HOLOC. Como posso ajudar com os nossos projetos hoje?</div>
+                <div class="bubble">Olá! Sou a IA do HOLOC (UFMA). Pergunte sobre nossos projetos, equipe e localização, ou ative o <b>Modo Equipe</b> na barra lateral para criarmos ideias de ações e oficinas juntos.</div>
             </div>
         </div>
 
-        <!-- Barra de Digitação -->
-        <div class="input-container">
+        <div class="input-wrapper">
             <div class="input-box">
                 <input type="text" id="userInput" placeholder="Digite a sua dúvida sobre os projetos..." onkeypress="handleKeyPress(event)">
-                <button onclick="sendMessage()">➤</button>
+                <button class="send-btn" onclick="sendMessage()">➤</button>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
+        let currentMode = 'visitante';
+
+        function setMode(mode) {
+            currentMode = mode;
+            const btnV = document.getElementById('btnVisitante');
+            const btnE = document.getElementById('btnEquipe');
+            const badge = document.getElementById('modeBadge');
+            const input = document.getElementById('userInput');
+
+            if (mode === 'visitante') {
+                btnV.classList.add('active');
+                btnE.classList.remove('active');
+                badge.textContent = 'Visitante';
+                input.placeholder = 'Digite a sua dúvida sobre os projetos...';
+            } else {
+                btnE.classList.add('active');
+                btnV.classList.remove('active');
+                badge.textContent = 'Equipe (Ideias)';
+                input.placeholder = 'Peça ideias de oficinas, dinâmicas, eventos ou integrações...';
+            }
+        }
+
+        function resetChat() {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = `
+                <div class="msg-row bot">
+                    <div class="avatar bot">H</div>
+                    <div class="bubble">Conversa reiniciada! Como posso ajudar você hoje?</div>
+                </div>
+            `;
+        }
+
         function handleKeyPress(event) {
             if (event.key === 'Enter') sendMessage();
+        }
+
+        function formatText(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+                .replace(/\n/g, '<br>');
         }
 
         async function sendMessage() {
@@ -88,56 +296,48 @@
             const messagesContainer = document.getElementById('chatMessages');
             const text = input.value.trim();
 
-            if (text === '') return;
+            if (!text) return;
 
-            // 1. Cria a mensagem do utilizador (Foto Amarela, Texto na caixa escura)
-            const userWrapper = document.createElement('div');
-            userWrapper.className = 'message-wrapper user';
-            userWrapper.innerHTML = `
-                <div class="avatar user">U</div>
-                <div class="message">${text}</div>
+            messagesContainer.innerHTML += `
+                <div class="msg-row user">
+                    <div class="avatar user">U</div>
+                    <div class="bubble">${text}</div>
+                </div>
             `;
-            messagesContainer.appendChild(userWrapper);
             input.value = '';
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-            // 2. Cria o efeito "Pensando..." enquanto a Vercel responde
-            const botWrapper = document.createElement('div');
-            botWrapper.className = 'message-wrapper';
-            botWrapper.innerHTML = `
-                <div class="avatar bot">H</div>
-                <div class="message"><span class="loading">A pensar...</span></div>
+            const loadingId = 'loading-' + Date.now();
+            messagesContainer.innerHTML += `
+                <div class="msg-row bot" id="${loadingId}">
+                    <div class="avatar bot">H</div>
+                    <div class="bubble" style="color:#9aa0a6;">Pensando...</div>
+                </div>
             `;
-            messagesContainer.appendChild(botWrapper);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
             try {
-                // 3. Comunica de forma SECRETA E SEGURA com o teu servidor na Vercel (api/chat.js)
                 const response = await fetch('/api/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: text })
+                    body: JSON.stringify({ message: text, mode: currentMode })
                 });
 
                 const data = await response.json();
-                
-                if (!response.ok) throw new Error(data.error || 'Erro no servidor');
+                const loadingEl = document.getElementById(loadingId);
 
-                // 4. Formata o texto recebido (Muda ** para negrito e hifens para tópicos)
-                const formattedText = data.reply
-                    .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
-                    .replace(/ - /g, '<br>• ')
-                    .replace(/\n/g, '<br>');
-
-                // 5. Substitui o "A pensar..." pela resposta final da IA
-                botWrapper.querySelector('.message').innerHTML = formattedText;
-                messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
+                if (response.ok && data.reply) {
+                    loadingEl.querySelector('.bubble').innerHTML = formatText(data.reply);
+                    loadingEl.querySelector('.bubble').style.color = '#e3e3e3';
+                } else {
+                    loadingEl.querySelector('.bubble').innerHTML = `<b style="color:#ffb703;">Aviso:</b> ${data.error || 'Erro ao conectar com o servidor.'}`;
+                }
             } catch (error) {
-                // Se testares direto no computador sem Vercel, dá este erro (normal)
-                botWrapper.querySelector('.message').innerHTML = `<b>Aviso:</b> Para testar, precisas de atualizar o projeto na Vercel! <br><br><span style="color:#888; font-size:0.8rem;">Detalhes: ${error.message}</span>`;
-                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                const loadingEl = document.getElementById(loadingId);
+                loadingEl.querySelector('.bubble').innerHTML = `<b style="color:#ffb703;">Aviso:</b> Falha de rede ao tentar acessar o servidor.`;
             }
+
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
     </script>
 </body>
