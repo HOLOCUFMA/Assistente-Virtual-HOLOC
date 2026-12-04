@@ -1129,7 +1129,7 @@
             padding: 12px 16px;
             border-radius: 16px;
             font-size: 0.95rem;
-            line-height: 1.6;
+            line-height: 1.65;
             word-wrap: break-word;
         }
         .msg-row.bot .bubble {
@@ -1676,6 +1676,12 @@
             return `${h}h ${String(m).padStart(2, '0')}min`;
         }
 
+        function formatShortTime(timeStr) {
+            const s = String(timeStr || '').trim();
+            const match = s.match(/^(\d{1,2}:\d{2})(?::\d{2})?$/);
+            return match ? match[1] : s;
+        }
+
         // Criptografia SHA-256 para proteger os PINs antes de enviar ao Firebase
         function sha256(str) {
             let ascii = unescape(encodeURIComponent(String(str)));
@@ -2026,25 +2032,27 @@
 
                 const startMin = parseTimeToMinutes(rec.entrada);
                 const endMin = parseTimeToMinutes(rec.saida);
+                const ent = formatShortTime(rec.entrada);
+                const sai = formatShortTime(rec.saida);
                 let shiftMins = 0;
                 let statusText = '';
 
                 if (startMin !== null && endMin !== null && endMin >= startMin) {
                     shiftMins = endMin - startMin;
-                    statusText = `${rec.entrada} às ${rec.saida} (${formatMinutesToHours(shiftMins)})`;
+                    statusText = `${ent} às ${sai} (${formatMinutesToHours(shiftMins)})`;
                 } else if (rec.entrada && !rec.saida) {
                     openShifts += 1;
-                    statusText = `Entrada às ${rec.entrada} (saída ainda não registrada)`;
+                    statusText = `Entrada às ${ent} (saída ainda não registrada)`;
                 } else if (rec.horas) {
                     const numH = parseFloat(String(rec.horas).replace(',', '.'));
                     if (!Number.isNaN(numH)) {
                         shiftMins = numH * 60;
-                        statusText = `${rec.entrada || '--'} às ${rec.saida || '--'} (${formatMinutesToHours(shiftMins)})`;
+                        statusText = `${ent || '--'} às ${sai || '--'} (${formatMinutesToHours(shiftMins)})`;
                     } else {
-                        statusText = `${rec.entrada || '--'} às ${rec.saida || '--'}`;
+                        statusText = `${ent || '--'} às ${sai || '--'}`;
                     }
                 } else {
-                    statusText = `${rec.entrada || '--'} às ${rec.saida || '--'}`;
+                    statusText = `${ent || '--'} às ${sai || '--'}`;
                 }
 
                 totalMinutes += shiftMins;
@@ -2192,6 +2200,7 @@
             directoryLines.push(
                 "\n[DIRETRIZ DE COMUNICAÇÃO]\n" +
                 "- Apresente os nomes e frentes de atuação de forma natural, direta e institucional.\n" +
+                "- NUNCA use tabelas em Markdown (com barras | ou linhas |---|). Prefira parágrafos curtos ou listas simples com marcador (•) e negrito.\n" +
                 "- NUNCA escreva expressões técnicas ou internas como 'sincronizados do sistema de ponto', 'sistema de ponto', 'banco de dados' ou 'lista dinâmica de presença' ao responder.\n" +
                 "- Liste apenas os nomes fornecidos acima, sem adicionar notas técnicas."
             );
@@ -2231,9 +2240,11 @@
                 }
 
                 attendanceText +=
-                    `\n[REGRA DE PRIVACIDADE INTERNA]\n` +
-                    `- Use os dados acima para responder com precisão quando ${memberName} perguntar sobre suas próprias horas, dias comparecidos, datas em que foi ou horários registrados.\n` +
-                    `- Se ${memberName} perguntar sobre as horas, dias de comparecimento ou informações pessoais de OUTRO integrante da equipe, informe que os registros individuais são secretos e visíveis apenas no perfil de cada pessoa.`;
+                    `\n[REGRAS DE RESPOSTA E PRIVACIDADE INTERNA]\n` +
+                    `- NUNCA use tabelas em Markdown (com barras | ou linhas |---|). Use apenas frases curtas e listas simples com marcador (•) e negrito.\n` +
+                    `- Se ${memberName} perguntar "quais dias eu costumo ir?" ou sobre frequência geral, responda PRIMEIRO de forma direta quais dias da semana são mais recorrentes (ex.: terças e quintas-feiras) e o total de horas. Só liste todas as datas detalhadas se a pessoa pedir o histórico completo.\n` +
+                    `- Use os dados acima para responder com precisão quando ${memberName} perguntar sobre suas próprias horas, dias comparecidos ou horários.\n` +
+                    `- Se ${memberName} perguntar sobre horas, dias de comparecimento ou dados pessoais de OUTRO integrante da equipe, informe que os registros individuais são secretos e visíveis apenas no perfil de cada pessoa.`;
 
                 blocks.push(attendanceText);
             }
@@ -3026,7 +3037,14 @@
 
         function formatBotText(text) {
             return escapeHtml(text)
+                .replace(/^\|[\s\-:|]+\|\s*$/gm, '')
+                .replace(/^\|(.+)\|\s*$/gm, (_, row) =>
+                    '• ' + row.split('|').map(c => c.trim()).filter(Boolean).join(' • ')
+                )
+                .replace(/^#{1,3}\s+(.*)$/gm, '<b>$1</b>')
+                .replace(/^[\-\*]\s+(.*)$/gm, '• $1')
                 .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+                .replace(/\n{3,}/g, '\n\n')
                 .replace(/\n/g, '<br>');
         }
 
