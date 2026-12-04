@@ -1143,7 +1143,7 @@
                 <div class="form-group">
                     <label>Selecione seu Nome na Lista Oficial</label>
                     <select id="newProfileNameSelect">
-                        <option value="">Carregando lista do ponto...</option>
+                        <option value="">Carregando lista da equipe...</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -1214,17 +1214,17 @@
                 <div class="card-panel">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                         <div>
-                            <h3>🔄 Sincronizados do Sistema de Ponto (Automático)</h3>
-                            <p style="font-size:0.85rem; color:var(--text-secondary);">Nomes e frentes (Extensão e Pesquisa) lidos diretamente de <code>holoc-ponto</code> no Firebase. Alterações feitas lá refletem automaticamente na IA.</p>
+                            <h3>🔄 Integrantes Ativos (Extensão e Pesquisa)</h3>
+                            <p style="font-size:0.85rem; color:var(--text-secondary);">Nomes e frentes lidos diretamente do banco de dados compartilhado. Alterações feitas lá refletem automaticamente na IA.</p>
                         </div>
-                        <button class="secondary-btn" onclick="syncFromPontoNow()">Atualizar do Ponto</button>
+                        <button class="secondary-btn" onclick="syncFromPontoNow()">Atualizar Lista</button>
                     </div>
                     <div id="pontoSyncedList" style="display:flex; flex-direction:column; gap:8px;"></div>
                 </div>
 
                 <div class="card-panel">
                     <h3>🎓 Professores e Coordenação (Exibidos no final da lista)</h3>
-                    <p style="font-size:0.85rem; color:var(--text-secondary);">Docentes e convidados que não batem ponto, mas têm acesso autorizado para criar perfil.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Docentes e convidados que não registram frequência, mas têm acesso autorizado para criar perfil.</p>
                     <div class="inline-add">
                         <input type="text" id="addMemberInput" placeholder="Nome completo do professor(a)...">
                         <button class="primary-btn" onclick="addOfficialMember()">+ Adicionar</button>
@@ -1294,7 +1294,7 @@
             <div class="org-section" id="orgTab-config">
                 <div class="card-panel">
                     <h3>🔑 Senha da Equipe (Para Criar Perfil)</h3>
-                    <p style="font-size:0.85rem; color:var(--text-secondary);">Exigida no momento em que alguém da chamada cria uma nova conta na IA do HOLOC.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Exigida no momento em que alguém da equipe cria uma nova conta na IA do HOLOC.</p>
                     <div class="form-group">
                         <label>Senha da Equipe</label>
                         <div class="pass-input-row">
@@ -1367,8 +1367,8 @@
         <!-- Card rápido de frequência (visível apenas no Modo Equipe) -->
         <div class="ponto-mini-card" id="pontoMiniCard">
             <div class="ponto-mini-top">
-                <span id="pontoMiniCategory">⏱️ Meu Ponto</span>
-                <button class="ponto-mini-refresh" title="Atualizar horas do ponto" onclick="refreshTeamSidebarStats()">🔄</button>
+                <span id="pontoMiniCategory">⏱️ Minha Frequência</span>
+                <button class="ponto-mini-refresh" title="Atualizar horas" onclick="refreshTeamSidebarStats()">🔄</button>
             </div>
             <div class="ponto-mini-stats">
                 <span>Total: <b id="pontoMiniHours">--</b></span>
@@ -1573,6 +1573,15 @@
             return String(rawDetail || 'Equipe HOLOC').trim();
         }
 
+        function isCategoryLabel(str) {
+            const norm = normalizeCompare(str);
+            return [
+                'extensao', 'pesquisa', 'professores', 'coordenacao',
+                'bolsista', 'voluntario', 'voluntaria', 'ativo', 'inativo',
+                'true', 'false', 'sim', 'nao'
+            ].includes(norm);
+        }
+
         function parsePontoFuncionarios(raw) {
             const list = [];
             const seen = new Set();
@@ -1580,7 +1589,7 @@
             function addEntry(name, detail = '') {
                 const cleanName = String(name || '').trim();
                 const norm = normalizeCompare(cleanName);
-                if (!cleanName || cleanName.startsWith('-') || seen.has(norm)) return;
+                if (!cleanName || cleanName.startsWith('-') || isCategoryLabel(cleanName) || seen.has(norm)) return;
                 seen.add(norm);
                 list.push({
                     name: cleanName,
@@ -1593,7 +1602,11 @@
                 if (!node) return;
 
                 if (typeof node === 'string') {
-                    addEntry(node, inheritedTeam);
+                    if (isCategoryLabel(node) && inheritedTeam && !isCategoryLabel(inheritedTeam)) {
+                        addEntry(inheritedTeam, node);
+                    } else {
+                        addEntry(node, inheritedTeam);
+                    }
                     return;
                 }
 
@@ -1603,21 +1616,49 @@
                 }
 
                 if (typeof node === 'object') {
-                    if (node.nome || node.name) {
-                        addEntry(
-                            node.nome || node.name,
-                            node.equipe || node.team || node.categoria || node.tipo || node.vinculo || node.cargo || node.funcao || inheritedTeam
-                        );
+                    const directName = node.nome || node.name || node.nomeCompleto || node.fullName || node.aluno || node.bolsista || node.membro || node.funcionario;
+                    const directDetail = node.equipe || node.team || node.categoria || node.tipo || node.vinculo || node.cargo || node.funcao || node.frente || node.area || inheritedTeam;
+
+                    if (directName) {
+                        addEntry(directName, directDetail);
                         return;
                     }
 
                     Object.entries(node).forEach(([key, val]) => {
-                        const nextTeam = key.startsWith('-') ? inheritedTeam : key;
-                        if (typeof val === 'string') {
-                            addEntry(val, inheritedTeam);
-                        } else {
-                            walk(val, nextTeam);
+                        if (key.startsWith('-')) {
+                            walk(val, inheritedTeam);
+                            return;
                         }
+
+                        if (typeof val === 'boolean') {
+                            if (val === true) addEntry(key, inheritedTeam);
+                            return;
+                        }
+
+                        if (typeof val === 'string') {
+                            if (isCategoryLabel(val) && !isCategoryLabel(key)) {
+                                addEntry(key, val);
+                            } else {
+                                addEntry(val, isCategoryLabel(key) ? key : inheritedTeam);
+                            }
+                            return;
+                        }
+
+                        if (val && typeof val === 'object' && !Array.isArray(val)) {
+                            const nestedName = val.nome || val.name || val.nomeCompleto || val.fullName || val.aluno || val.bolsista || val.membro || val.funcionario;
+                            const nestedDetail = val.equipe || val.team || val.categoria || val.tipo || val.vinculo || val.cargo || val.funcao || val.frente || val.area || inheritedTeam;
+                            if (nestedName) {
+                                addEntry(nestedName, nestedDetail);
+                                return;
+                            }
+                            if (!isCategoryLabel(key) && nestedDetail) {
+                                addEntry(key, nestedDetail);
+                                return;
+                            }
+                        }
+
+                        const nextTeam = isCategoryLabel(key) ? key : inheritedTeam;
+                        walk(val, nextTeam);
                     });
                 }
             }
@@ -1639,7 +1680,7 @@
                 }
 
                 if (typeof node === 'object') {
-                    const candidateName = node.nome || node.name || node.funcionario || node.membro || inheritedName;
+                    const candidateName = node.nome || node.name || node.nomeCompleto || node.funcionario || node.membro || inheritedName;
                     const candidateDate = String(node.data || node.date || node.dia || inheritedDate || '').trim();
 
                     // Formato 1: Turno pareado no mesmo objeto ({ nome, data, entrada, saida })
@@ -1686,7 +1727,6 @@
 
             walk(raw);
 
-            // Pareia batidas individuais por pessoa e data caso o banco use Formato 2
             if (singlePunches.length > 0) {
                 const grouped = {};
                 singlePunches.forEach(p => {
@@ -1776,7 +1816,7 @@
                     statusText = `${rec.entrada} às ${rec.saida} (${formatMinutesToHours(shiftMins)})`;
                 } else if (rec.entrada && !rec.saida) {
                     openShifts += 1;
-                    statusText = `Entrada às ${rec.entrada} (saída ainda não registrada / turno em andamento)`;
+                    statusText = `Entrada às ${rec.entrada} (saída ainda não registrada)`;
                 } else if (rec.horas) {
                     const numH = parseFloat(String(rec.horas).replace(',', '.'));
                     if (!Number.isNaN(numH)) {
@@ -1819,7 +1859,14 @@
 
         async function fetchPontoMembers() {
             if (!FIREBASE_DB_URL) return;
-            const endpoints = ['/funcionarios.json', '/membros.json'];
+            const endpoints = [
+                '/funcionarios.json',
+                '/membros.json',
+                '/equipe.json',
+                '/integrantes.json',
+                '/bolsistas.json',
+                '/usuarios.json'
+            ];
             for (const path of endpoints) {
                 try {
                     const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}${path}`);
@@ -1832,7 +1879,7 @@
                         }
                     }
                 } catch (e) {
-                    console.warn('Erro ao ler membros do ponto:', e);
+                    console.warn('Erro ao ler lista da equipe:', e);
                 }
             }
         }
@@ -1851,7 +1898,7 @@
                         }
                     }
                 } catch (e) {
-                    console.warn('Erro ao ler registros de ponto:', e);
+                    console.warn('Erro ao ler registros:', e);
                 }
             }
         }
@@ -1910,28 +1957,38 @@
                 );
             }
 
-            // 2. Lista atualizada em tempo real de integrantes (Pesquisa, Extensão e Professores)
+            // 2. Lista limpa da equipe (sem mencionar sistemas técnicos internos)
             const groups = getCategorizedMembers();
             const directoryLines = [
-                "=== INTEGRANTES ATUAIS DO HOLOC (SINCRONIZADO EM TEMPO REAL COM O SISTEMA DE PONTO) ===",
-                `• Frente de Extensão (${groups.extensao.length}): ${groups.extensao.length > 0 ? groups.extensao.join(', ') : 'Nenhum cadastrado no momento.'}`,
-                `• Frente de Pesquisa (${groups.pesquisa.length}): ${groups.pesquisa.length > 0 ? groups.pesquisa.join(', ') : 'Nenhum cadastrado no momento.'}`
+                "=== EQUIPE ATUAL DO HOLOC ===",
+                `Coordenação e Professores: ${groups.professores.length > 0 ? groups.professores.join(', ') : 'Prof. Cairo Cezar Braga de Sousa, Profa. Cristiane Rego Oliveira'}`
             ];
-            if (groups.outros.length > 0) {
-                directoryLines.push(`• Outros Integrantes (${groups.outros.length}): ${groups.outros.join(', ')}`);
+            if (groups.extensao.length > 0) {
+                directoryLines.push(`Integrantes de Extensão: ${groups.extensao.join(', ')}`);
             }
+            if (groups.pesquisa.length > 0) {
+                directoryLines.push(`Integrantes de Pesquisa: ${groups.pesquisa.join(', ')}`);
+            }
+            if (groups.outros.length > 0) {
+                directoryLines.push(`Integrantes da Equipe: ${groups.outros.join(', ')}`);
+            }
+
             directoryLines.push(
-                `• Professores e Coordenação (${groups.professores.length}): ${groups.professores.length > 0 ? groups.professores.join(', ') : 'Nenhum cadastrado.'}`
+                "\n[DIRETRIZ DE COMUNICAÇÃO]\n" +
+                "- Apresente os nomes e frentes de atuação de forma natural, direta e institucional.\n" +
+                "- NUNCA escreva expressões técnicas ou internas como 'sincronizados do sistema de ponto', 'sistema de ponto', 'banco de dados' ou 'lista dinâmica de presença' ao responder.\n" +
+                "- Liste apenas os nomes fornecidos acima, sem adicionar notas técnicas."
             );
+
             blocks.push(directoryLines.join('\n'));
 
-            // 3. Regras de privacidade e dados conforme o modo ativo
+            // 3. Regras de privacidade conforme o modo ativo
             if (currentMode === 'visitante') {
                 blocks.push(
-                    "=== REGRAS ESTRITAS DE PRIVACIDADE (MODO VISITANTE) ===\n" +
-                    "1. Você pode informar APENAS os nomes dos integrantes, professores/coordenação e em qual frente atuam (Extensão ou Pesquisa), além das informações públicas dos projetos do HOLOC.\n" +
-                    "2. É TERMINANTEMENTE PROIBIDO revelar, confirmar ou estimar dias em que qualquer pessoa vai ao HOLOC, horários de entrada/saída, total de horas acumuladas, escalas, turnos, telefone, e-mail ou qualquer informação pessoal/interna.\n" +
-                    "3. Caso o visitante pergunte sobre dias que alguém comparece, horas acumuladas, frequência ou informações pessoais de qualquer integrante, responda de forma educada e direta que essas informações são SECRETAS e restritas ao acesso interno da equipe."
+                    "=== REGRAS DE PRIVACIDADE (MODO VISITANTE) ===\n" +
+                    "1. Informe apenas os nomes dos professores, coordenadores e integrantes e a frente em que atuam (Extensão ou Pesquisa), além das informações institucionais dos projetos do HOLOC.\n" +
+                    "2. Nunca informe, confirme ou estime dias em que qualquer pessoa vai ao HOLOC, horários, carga horária acumulada, escalas ou informações pessoais.\n" +
+                    "3. Se perguntarem dias em que alguém vai, horas acumuladas ou informações pessoais de qualquer integrante, responda apenas de forma educada que essas informações são secretas e restritas ao acesso interno da equipe."
                 );
             } else if (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId]) {
                 const memberName = appState.profiles[activeProfileId].name;
@@ -1939,20 +1996,20 @@
                 const stats = calculateUserAttendance(memberName);
 
                 let attendanceText =
-                    `=== DADOS INDIVIDUAIS DE FREQUÊNCIA DO USUÁRIO LOGADO ===\n` +
-                    `Integrante autenticado: ${memberName}\n` +
-                    `Frente/Categoria atual no sistema: ${category}\n` +
-                    `Total de dias com presença registrada: ${stats.totalDays} dia(s)\n` +
-                    `Carga horária total contabilizada: ${stats.formattedTotalHours}\n`;
+                    `=== DADOS INDIVIDUAIS DO INTEGRANTE AUTENTICADO ===\n` +
+                    `Integrante: ${memberName}\n` +
+                    `Frente de atuação: ${category}\n` +
+                    `Total de dias comparecidos: ${stats.totalDays} dia(s)\n` +
+                    `Carga horária total acumulada: ${stats.formattedTotalHours}\n`;
 
                 if (stats.openShifts > 0) {
                     attendanceText += `Observação: Há ${stats.openShifts} registro(s) de entrada sem saída finalizada ainda.\n`;
                 }
 
                 if (stats.daysList.length === 0) {
-                    attendanceText += `Detalhamento por dia: Nenhum registro de ponto encontrado no banco para ${memberName} até o momento.\n`;
+                    attendanceText += `Detalhamento por dia: Nenhum registro encontrado para ${memberName} até o momento.\n`;
                 } else {
-                    attendanceText += `Detalhamento completo dos dias comparecidos:\n` +
+                    attendanceText += `Detalhamento por dia:\n` +
                         stats.daysList.map(d =>
                             `- Dia ${d.date} (Total no dia: ${formatMinutesToHours(d.dayMinutes)}): ${d.shifts.join(' | ')}`
                         ).join('\n') + '\n';
@@ -1960,8 +2017,8 @@
 
                 attendanceText +=
                     `\n[REGRA DE PRIVACIDADE INTERNA]\n` +
-                    `- Use os dados acima para responder com precisão quando ${memberName} perguntar sobre suas próprias horas, total de dias comparecidos, datas em que foi ou horários registrados.\n` +
-                    `- Se ${memberName} perguntar sobre as horas, dias de comparecimento ou informações pessoais de OUTRO integrante da equipe, informe que os registros individuais de frequência são secretos e visíveis apenas no perfil de cada integrante.`;
+                    `- Use os dados acima para responder com precisão quando ${memberName} perguntar sobre suas próprias horas, dias comparecidos, datas em que foi ou horários registrados.\n` +
+                    `- Se ${memberName} perguntar sobre as horas, dias de comparecimento ou informações pessoais de OUTRO integrante da equipe, informe que os registros individuais são secretos e visíveis apenas no perfil de cada pessoa.`;
 
                 blocks.push(attendanceText);
             }
@@ -2150,7 +2207,7 @@
             }
 
             breakdownEl.textContent = isFullRoot
-                ? `IA do HOLOC: ${formatBytes(iaBytes)} • Sistema de Ponto e demais nós: ${formatBytes(otherBytes)} (Plano gratuito Spark: 1 GB).`
+                ? `IA do HOLOC: ${formatBytes(iaBytes)} • Demais nós: ${formatBytes(otherBytes)} (Plano gratuito Spark: 1 GB).`
                 : `IA do HOLOC: ${formatBytes(iaBytes)} • Demais nós acessíveis: ${formatBytes(otherBytes)} (Plano gratuito Spark: 1 GB).`;
         }
 
@@ -2240,7 +2297,7 @@
             document.getElementById('createError').style.display = 'none';
 
             const selectEl = document.getElementById('newProfileNameSelect');
-            selectEl.innerHTML = `<option value="">Sincronizando lista da chamada...</option>`;
+            selectEl.innerHTML = `<option value="">Carregando lista da equipe...</option>`;
 
             await loadAppState();
 
@@ -2254,7 +2311,7 @@
             );
 
             if (totalCount === 0) {
-                selectEl.innerHTML = `<option value="">Nenhum nome encontrado na chamada</option>`;
+                selectEl.innerHTML = `<option value="">Nenhum nome encontrado na lista</option>`;
                 return;
             }
 
@@ -2292,7 +2349,7 @@
 
             const authorizedLower = new Set(getAuthorizedMembers().map(n => normalizeCompare(n)));
             if (!authorizedLower.has(normalizeCompare(name))) {
-                errEl.textContent = 'Apenas integrantes cadastrados no sistema de chamada podem criar perfil.';
+                errEl.textContent = 'Apenas integrantes cadastrados na equipe podem criar perfil.';
                 errEl.style.display = 'block';
                 return;
             }
@@ -2382,7 +2439,7 @@
             document.getElementById('sidebarUserName').textContent = prof.name;
             document.getElementById('sidebarUserRole').textContent = 'Equipe HOLOC';
             document.getElementById('modeBadge').textContent = 'Equipe';
-            document.getElementById('userInput').placeholder = 'Pergunte suas horas, dias de ponto ou peça ideias para o HOLOC...';
+            document.getElementById('userInput').placeholder = 'Pergunte suas horas, dias de frequência ou peça ideias para o HOLOC...';
             document.getElementById('historySection').style.display = 'flex';
             document.getElementById('pontoMiniCard').style.display = 'flex';
             document.getElementById('welcomeOverlay').style.display = 'none';
@@ -2459,7 +2516,7 @@
         function renderOrgPanel() {
             const pontoEl = document.getElementById('pontoSyncedList');
             if (pontoMembers.length === 0) {
-                pontoEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhum membro encontrado em <code>/funcionarios</code> no momento (verifique as regras de leitura do Firebase).</p>`;
+                pontoEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhum integrante encontrado no momento (verifique as regras de leitura do Firebase).</p>`;
             } else {
                 pontoEl.innerHTML = pontoMembers.map(m => {
                     const label = formatDetailLabel(m.detail, m.name);
@@ -2469,7 +2526,7 @@
                                 <span>${escapeHtml(m.name)}</span>
                                 ${label ? `<small style="color:var(--accent-secondary);">${escapeHtml(label)}</small>` : ''}
                             </div>
-                            <span class="sync-badge"><span class="pulse-dot"></span> Ativo no Ponto</span>
+                            <span class="sync-badge"><span class="pulse-dot"></span> Ativo</span>
                         </div>
                     `;
                 }).join('');
@@ -2546,7 +2603,7 @@
 
             document.getElementById('configSavedMsg').style.display = 'none';
             document.getElementById('configErrorMsg').style.display = 'none';
-            document.getElementById('firebaseStatusText').innerHTML = `<span class="pulse-dot"></span> <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, senhas em <code>/ia_holoc/config</code>, equipe em <code>/funcionarios</code> e frequência individual em <code>/registros</code>).`;
+            document.getElementById('firebaseStatusText').innerHTML = `<span class="pulse-dot"></span> <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, senhas em <code>/ia_holoc/config</code>).`;
 
             updateFirebaseStorageMeter();
         }
@@ -2669,7 +2726,7 @@
             if (currentMode === 'equipe' && activeProfileId) {
                 renderHistorySidebar();
                 const firstName = appState.profiles[activeProfileId].name.split(' ')[0];
-                renderWelcomeMessage(`Olá, <b>${escapeHtml(firstName)}</b>! Estou no <b>Modo Equipe</b>. Você pode consultar suas horas acumuladas, os dias em que bateu ponto ou pedir ideias de oficinas e dinâmicas para o HOLOC.`);
+                renderWelcomeMessage(`Olá, <b>${escapeHtml(firstName)}</b>! Estou no <b>Modo Equipe</b>. Você pode consultar suas horas acumuladas, os dias em que compareceu ou pedir ideias de oficinas e dinâmicas para o HOLOC.`);
             } else {
                 renderWelcomeMessage('Nova conversa iniciada! Como posso ajudar você hoje?');
             }
