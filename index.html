@@ -196,7 +196,7 @@
             font-size: 0.85rem;
             color: #c4c7c5;
         }
-        .form-group input, .form-group textarea {
+        .form-group input, .form-group textarea, .form-group select {
             background-color: #131314;
             border: 1px solid #3c4043;
             border-radius: 10px;
@@ -206,8 +206,11 @@
             outline: none;
             resize: vertical;
         }
-        .form-group input:focus, .form-group textarea:focus {
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
             border-color: #ffb703;
+        }
+        .form-group select option:disabled {
+            color: #6b7280;
         }
         .primary-btn {
             background-color: #ffb703;
@@ -733,16 +736,18 @@
             <button class="primary-btn" onclick="showCreateProfile()">+ Criar Novo Perfil da Equipe</button>
         </div>
 
-        <!-- Passo 3: Criar Novo Perfil -->
+        <!-- Passo 3: Criar Novo Perfil (Restrito à Chamada / Lista Oficial) -->
         <div class="profile-box" id="profileCreateStep">
             <div class="profile-box-top">
                 <h2>Novo Perfil da Equipe</h2>
                 <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
             </div>
+            <p style="font-size:0.84rem; color:#9aa0a6;">Apenas integrantes cadastrados no sistema de chamada ou autorizados pela coordenação podem criar perfil.</p>
             <div class="form-group">
-                <label>Seu Nome (selecione da lista do ponto ou digite)</label>
-                <input type="text" id="newProfileName" list="holocMembersList" placeholder="Ex: Glauberson Victor">
-                <datalist id="holocMembersList"></datalist>
+                <label>Selecione seu Nome na Lista Oficial</label>
+                <select id="newProfileNameSelect">
+                    <option value="">Carregando lista do ponto...</option>
+                </select>
             </div>
             <div class="form-group">
                 <label>Crie um PIN de 4 dígitos (para proteger suas conversas)</label>
@@ -803,7 +808,7 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                         <div>
                             <h3>🔄 Sincronizados do Sistema de Ponto (Automático)</h3>
-                            <p style="font-size:0.85rem; color:#9aa0a6;">Nomes lidos diretamente de <code>holoc-ponto</code> no Firebase. A IA usa essa lista para responder quem faz parte da equipe.</p>
+                            <p style="font-size:0.85rem; color:#9aa0a6;">Nomes lidos diretamente de <code>holoc-ponto</code> no Firebase. Somente essas pessoas (e os nomes extras abaixo) podem criar perfil.</p>
                         </div>
                         <button class="secondary-btn" onclick="syncFromPontoNow()">Atualizar do Ponto</button>
                     </div>
@@ -811,8 +816,8 @@
                 </div>
 
                 <div class="card-panel">
-                    <h3>Nomes Adicionais Manuais (Opcional)</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Caso queira incluir coordenadores ou convidados que não batem ponto.</p>
+                    <h3>Nomes Adicionais Autorizados (Docentes / Convidados)</h3>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Pessoas que não batem ponto, mas também têm permissão para criar perfil na equipe.</p>
                     <div class="inline-add">
                         <input type="text" id="addMemberInput" placeholder="Nome completo...">
                         <button class="primary-btn" onclick="addOfficialMember()">+ Adicionar</button>
@@ -950,7 +955,6 @@
     </main>
 
     <script>
-        // URL do Firebase Realtime Database compartilhada com o sistema de ponto
         const FIREBASE_DB_URL = "https://holocponto-default-rtdb.firebaseio.com";
 
         const STORAGE_KEY = 'holoc_ia_state_v2';
@@ -973,7 +977,6 @@
             }
         };
 
-        // Lista lida em tempo real do nó /funcionarios do holoc-ponto
         let pontoMembers = [];
 
         let currentMode = 'visitante';
@@ -988,52 +991,80 @@
 
             function addEntry(name, detail = '') {
                 const cleanName = String(name || '').trim();
-                if (!cleanName || seen.has(cleanName.toLowerCase())) return;
+                if (!cleanName || cleanName.startsWith('-') || seen.has(cleanName.toLowerCase())) return;
                 seen.add(cleanName.toLowerCase());
                 list.push({ name: cleanName, detail: String(detail || '').trim() });
             }
 
-            if (!raw) return list;
+            function walk(node, inheritedTeam = '') {
+                if (!node) return;
 
-            if (Array.isArray(raw)) {
-                raw.forEach(item => {
-                    if (typeof item === 'string') {
-                        addEntry(item);
-                    } else if (item && typeof item === 'object') {
-                        addEntry(item.nome || item.name, item.equipe || item.team || item.cargo || item.funcao);
+                if (typeof node === 'string') {
+                    addEntry(node, inheritedTeam);
+                    return;
+                }
+
+                if (Array.isArray(node)) {
+                    node.forEach(item => walk(item, inheritedTeam));
+                    return;
+                }
+
+                if (typeof node === 'object') {
+                    if (node.nome || node.name) {
+                        addEntry(
+                            node.nome || node.name,
+                            node.equipe || node.team || node.cargo || node.funcao || inheritedTeam
+                        );
+                        return;
                     }
-                });
-            } else if (typeof raw === 'object') {
-                Object.entries(raw).forEach(([key, val]) => {
-                    if (typeof val === 'string') {
-                        addEntry(val);
-                    } else if (Array.isArray(val)) {
-                        val.forEach(sub => {
-                            if (typeof sub === 'string') addEntry(sub, key);
-                            else if (sub && typeof sub === 'object') {
-                                addEntry(sub.nome || sub.name, sub.equipe || key);
-                            }
-                        });
-                    } else if (val && typeof val === 'object') {
-                        addEntry(val.nome || val.name || key, val.equipe || val.team || val.cargo || val.funcao);
-                    }
-                });
+
+                    Object.entries(node).forEach(([key, val]) => {
+                        const nextTeam = key.startsWith('-') ? inheritedTeam : key;
+                        if (typeof val === 'string') {
+                            addEntry(val, inheritedTeam);
+                        } else {
+                            walk(val, nextTeam);
+                        }
+                    });
+                }
             }
 
+            walk(raw);
             return list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
         }
 
         async function fetchPontoMembers() {
             if (!FIREBASE_DB_URL) return;
-            try {
-                const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/funcionarios.json`);
-                if (res.ok) {
-                    const data = await res.json();
-                    pontoMembers = parsePontoFuncionarios(data);
+            const endpoints = ['/funcionarios.json', '/membros.json'];
+            for (const path of endpoints) {
+                try {
+                    const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}${path}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const parsed = parsePontoFuncionarios(data);
+                        if (parsed.length > 0) {
+                            pontoMembers = parsed;
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Erro ao ler ponto:', e);
                 }
-            } catch (e) {
-                console.warn('Não foi possível ler /funcionarios do ponto:', e);
             }
+        }
+
+        function getAuthorizedMembers() {
+            const seen = new Set();
+            const merged = [];
+
+            [...pontoMembers.map(m => m.name), ...appState.members].forEach(name => {
+                const clean = String(name || '').trim();
+                if (!clean || seen.has(clean.toLowerCase())) return;
+                seen.add(clean.toLowerCase());
+                merged.push(clean);
+            });
+
+            return merged.sort((a, b) => a.localeCompare(b, 'pt-BR'));
         }
 
         function normalizeState(raw) {
@@ -1171,35 +1202,60 @@
         }
 
         async function showCreateProfile() {
-            await fetchPontoMembers();
             hideAllWelcomeSteps();
             document.getElementById('profileCreateStep').style.display = 'flex';
-            document.getElementById('newProfileName').value = '';
             document.getElementById('newProfilePin').value = '';
             document.getElementById('createError').style.display = 'none';
 
-            const allNames = new Set([
-                ...pontoMembers.map(m => m.name),
-                ...appState.members
-            ]);
+            const selectEl = document.getElementById('newProfileNameSelect');
+            selectEl.innerHTML = `<option value="">Sincronizando lista da chamada...</option>`;
 
-            const datalist = document.getElementById('holocMembersList');
-            datalist.innerHTML = Array.from(allNames)
-                .sort((a, b) => a.localeCompare(b, 'pt-BR'))
-                .map(name => `<option value="${escapeHtml(name)}">`)
-                .join('');
+            await loadAppState();
+
+            const authorized = getAuthorizedMembers();
+            const existingNames = new Set(
+                Object.values(appState.profiles).map(p => String(p.name || '').trim().toLowerCase())
+            );
+
+            if (authorized.length === 0) {
+                selectEl.innerHTML = `<option value="">Nenhum nome encontrado na chamada</option>`;
+                return;
+            }
+
+            selectEl.innerHTML = `<option value="">-- Selecione seu nome na lista oficial --</option>` +
+                authorized.map(name => {
+                    const alreadyCreated = existingNames.has(name.toLowerCase());
+                    return `<option value="${escapeHtml(name)}" ${alreadyCreated ? 'disabled' : ''}>${escapeHtml(name)}${alreadyCreated ? ' (perfil já criado)' : ''}</option>`;
+                }).join('');
         }
 
         async function createProfile() {
-            const name = document.getElementById('newProfileName').value.trim();
+            const name = document.getElementById('newProfileNameSelect').value.trim();
             const pin = document.getElementById('newProfilePin').value.trim();
             const errEl = document.getElementById('createError');
 
-            if (name.length < 2) {
-                errEl.textContent = 'Digite o seu nome para criar o perfil.';
+            if (!name) {
+                errEl.textContent = 'Selecione o seu nome na lista oficial do HOLOC.';
                 errEl.style.display = 'block';
                 return;
             }
+
+            const authorizedLower = new Set(getAuthorizedMembers().map(n => n.toLowerCase()));
+            if (!authorizedLower.has(name.toLowerCase())) {
+                errEl.textContent = 'Apenas integrantes cadastrados no sistema de chamada podem criar perfil.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            const duplicate = Object.values(appState.profiles).some(
+                p => String(p.name || '').trim().toLowerCase() === name.toLowerCase()
+            );
+            if (duplicate) {
+                errEl.textContent = 'Já existe um perfil criado para este nome. Volte e entre pelo seu cartão.';
+                errEl.style.display = 'block';
+                return;
+            }
+
             if (!/^\d{4}$/.test(pin)) {
                 errEl.textContent = 'O PIN deve conter exatamente 4 números.';
                 errEl.style.display = 'block';
@@ -1300,7 +1356,6 @@
         }
 
         function renderOrgPanel() {
-            // 1. Membros sincronizados do Sistema de Ponto
             const pontoEl = document.getElementById('pontoSyncedList');
             if (pontoMembers.length === 0) {
                 pontoEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum membro encontrado em <code>/funcionarios</code> no momento (verifique as regras de leitura do Firebase).</p>`;
@@ -1316,7 +1371,6 @@
                 `).join('');
             }
 
-            // 2. Membros adicionais manuais
             const membersEl = document.getElementById('officialMembersList');
             const sortedMembers = appState.members.slice().sort((a, b) => a.localeCompare(b, 'pt-BR'));
             membersEl.innerHTML = sortedMembers.map(name => `
@@ -1326,7 +1380,6 @@
                 </div>
             `).join('');
 
-            // 3. Perfis ativos
             const profsEl = document.getElementById('orgProfilesList');
             const profIds = Object.keys(appState.profiles);
             if (profIds.length === 0) {
@@ -1350,7 +1403,6 @@
                 }).join('');
             }
 
-            // 4. Conhecimento extra
             const knowEl = document.getElementById('knowledgeBlocksList');
             if (appState.knowledge.length === 0) {
                 knowEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum documento ou aviso extra cadastrado ainda.</p>`;
@@ -1366,7 +1418,6 @@
                 `).join('');
             }
 
-            // 5. Relatórios
             const logsBody = document.getElementById('logsTableBody');
             if (appState.logs.length === 0) {
                 logsBody.innerHTML = `<tr><td colspan="4" style="color:#9aa0a6; text-align:center;">Nenhuma pergunta registrada ainda.</td></tr>`;
@@ -1381,7 +1432,6 @@
                 `).join('');
             }
 
-            // 6. Configurações
             document.getElementById('newOrgPassInput').value = appState.config.orgPassword;
             document.getElementById('newOrgHintInput').value = appState.config.orgHint;
             document.getElementById('configSavedMsg').style.display = 'none';
