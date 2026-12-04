@@ -484,6 +484,34 @@
         .danger-btn:hover {
             background-color: rgba(239, 68, 68, 0.28);
         }
+        .secret-btn {
+            background-color: rgba(255, 145, 0, 0.14);
+            color: var(--accent-secondary);
+            border: 1px solid rgba(255, 145, 0, 0.55);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .secret-btn:hover {
+            background-color: rgba(255, 145, 0, 0.26);
+            border-color: var(--accent-secondary);
+        }
+        .public-btn {
+            background-color: rgba(34, 197, 94, 0.14);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.55);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .public-btn:hover {
+            background-color: rgba(34, 197, 94, 0.26);
+            border-color: var(--success);
+        }
         .secondary-btn {
             background-color: var(--bg-elevated);
             color: var(--text-primary);
@@ -497,6 +525,50 @@
         .secondary-btn:hover {
             border-color: var(--accent-secondary);
             color: var(--accent-secondary);
+        }
+        .visibility-check-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 14px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.88rem;
+            color: #e5e5e5;
+            transition: border-color 0.2s;
+        }
+        .visibility-check-row:hover {
+            border-color: var(--accent-secondary);
+        }
+        .visibility-check-row input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--accent-secondary);
+            cursor: pointer;
+        }
+        .vis-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            vertical-align: middle;
+            margin-left: 6px;
+        }
+        .vis-badge.secreto {
+            background-color: rgba(255, 145, 0, 0.16);
+            color: var(--accent-secondary);
+            border: 1px solid rgba(255, 145, 0, 0.45);
+        }
+        .vis-badge.publico {
+            background-color: rgba(34, 197, 94, 0.14);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.4);
         }
         .error-text {
             color: #f87171;
@@ -715,6 +787,8 @@
             display: flex;
             gap: 8px;
             flex-shrink: 0;
+            flex-wrap: wrap;
+            justify-content: flex-end;
         }
 
         .logs-table-wrap {
@@ -1443,7 +1517,7 @@
             <div class="org-section" id="orgTab-conhecimento">
                 <div class="card-panel">
                     <h3>Adicionar Informações Extras, Editais ou Textos de PDFs</h3>
-                    <p style="font-size:0.85rem; color:var(--text-secondary);">Cole aqui avisos novos, datas de eventos ou o texto copiado de um PDF do HOLOC. A IA usará esse conteúdo imediatamente nas respostas.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Cole aqui avisos novos, datas de eventos ou o texto copiado de um PDF do HOLOC. Itens marcados como secretos ficam gravados separadamente no Firebase e são acessados apenas pela Equipe HOLOC.</p>
                     <div class="form-group">
                         <label>Título do Assunto / Documento</label>
                         <input type="text" id="knowTitleInput" placeholder="Ex: Edital 2026.2 ou Cronograma EnvelheSER">
@@ -1452,6 +1526,10 @@
                         <label>Conteúdo / Texto Extraído</label>
                         <textarea id="knowContentInput" rows="5" placeholder="Cole aqui as informações completas..."></textarea>
                     </div>
+                    <label class="visibility-check-row" for="knowSecretCheckbox">
+                        <input type="checkbox" id="knowSecretCheckbox">
+                        <span>🔒 <b>Restringir acesso apenas à Equipe HOLOC</b> (Secreto — invisível para visitantes)</span>
+                    </label>
                     <button class="primary-btn" onclick="addKnowledgeBlock()">Salvar na Memória da IA</button>
                 </div>
 
@@ -1825,6 +1903,9 @@
                 teamHint: DEFAULT_TEAM_HINT
             }
         };
+
+        // Conteúdos secretos carregados APENAS no painel da Organização (nunca em localStorage ou modo visitante)
+        let orgSecretKnowledge = [];
 
         let pontoMembers = [];
         let pontoRegistros = [];
@@ -2353,6 +2434,41 @@
             }
         }
 
+        // Busca e gravação dos documentos secretos (chamada exclusivamente no painel da Organização)
+        async function fetchSecretKnowledgeForOrg() {
+            if (!FIREBASE_DB_URL) return;
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/ia_holoc_secreto.json`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const rawList = Array.isArray(data)
+                        ? data
+                        : (data && typeof data === 'object' ? Object.values(data) : []);
+                    orgSecretKnowledge = rawList.filter(
+                        item => item && typeof item.title === 'string' && typeof item.content === 'string'
+                    );
+                } else {
+                    orgSecretKnowledge = [];
+                }
+            } catch (e) {
+                console.warn('Erro ao carregar documentos secretos na organização:', e);
+                orgSecretKnowledge = [];
+            }
+        }
+
+        async function saveSecretKnowledge() {
+            if (!FIREBASE_DB_URL) return;
+            try {
+                await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/ia_holoc_secreto.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orgSecretKnowledge)
+                });
+            } catch (e) {
+                console.warn('Erro ao salvar documentos secretos no Firebase:', e);
+            }
+        }
+
         function getCategorizedMembers() {
             const seen = new Set();
             const groups = {
@@ -2684,7 +2800,9 @@
                     const rootData = await rootRes.json();
                     if (rootData && typeof rootData === 'object') {
                         totalBytes = new Blob([JSON.stringify(rootData)]).size;
-                        iaBytes = rootData.ia_holoc ? new Blob([JSON.stringify(rootData.ia_holoc)]).size : 0;
+                        const iaPublicBytes = rootData.ia_holoc ? new Blob([JSON.stringify(rootData.ia_holoc)]).size : 0;
+                        const iaSecretBytes = rootData.ia_holoc_secreto ? new Blob([JSON.stringify(rootData.ia_holoc_secreto)]).size : 0;
+                        iaBytes = iaPublicBytes + iaSecretBytes;
                         otherBytes = Math.max(0, totalBytes - iaBytes);
                         isFullRoot = true;
                     }
@@ -2694,7 +2812,7 @@
             }
 
             if (!isFullRoot) {
-                const nodes = ['/ia_holoc.json', '/funcionarios.json', '/membros.json', '/registros.json', '/pontos.json', '/periodos.json'];
+                const nodes = ['/ia_holoc.json', '/ia_holoc_secreto.json', '/funcionarios.json', '/membros.json', '/registros.json', '/pontos.json', '/periodos.json'];
                 const results = await Promise.allSettled(
                     nodes.map(async path => {
                         const r = await fetch(`${baseUrl}${path}`);
@@ -2707,8 +2825,8 @@
                 results.forEach(item => {
                     if (item.status === 'fulfilled') {
                         totalBytes += item.value.size;
-                        if (item.value.path === '/ia_holoc.json') {
-                            iaBytes = item.value.size;
+                        if (item.value.path === '/ia_holoc.json' || item.value.path === '/ia_holoc_secreto.json') {
+                            iaBytes += item.value.size;
                         } else {
                             otherBytes += item.value.size;
                         }
@@ -2772,6 +2890,7 @@
             activeChatId = null;
             currentMessages = [];
             pontoRegistros = [];
+            orgSecretKnowledge = [];
 
             document.getElementById('sidebarUserName').textContent = 'Visitante';
             document.getElementById('sidebarUserRole').textContent = 'Modo Institucional';
@@ -2983,6 +3102,7 @@
         async function enterTeamProfile(profileId) {
             currentMode = 'equipe';
             activeProfileId = profileId;
+            orgSecretKnowledge = [];
             const prof = appState.profiles[profileId];
 
             document.getElementById('sidebarUserName').textContent = prof.name;
@@ -3018,11 +3138,12 @@
             document.getElementById('orgPasswordInput').focus();
         }
 
-        function confirmOrgLogin() {
+        async function confirmOrgLogin() {
             const pass = document.getElementById('orgPasswordInput').value.trim();
             if (pass === appState.config.orgPassword) {
                 document.getElementById('welcomeOverlay').style.display = 'none';
                 document.getElementById('orgOverlay').style.display = 'flex';
+                await fetchSecretKnowledgeForOrg();
                 renderOrgPanel();
             } else {
                 document.getElementById('orgLoginError').style.display = 'block';
@@ -3030,6 +3151,7 @@
         }
 
         function closeOrgPanel() {
+            orgSecretKnowledge = [];
             document.getElementById('orgOverlay').style.display = 'none';
             if (!activeProfileId && currentMode === 'visitante') {
                 const hasMessages = document.getElementById('chatMessages').children.length > 0;
@@ -3059,7 +3181,7 @@
         }
 
         async function syncFromPontoNow() {
-            await Promise.all([fetchPontoMembers(), fetchPontoRegistros(), fetchPontoPeriodos()]);
+            await Promise.all([fetchPontoMembers(), fetchPontoRegistros(), fetchPontoPeriodos(), fetchSecretKnowledgeForOrg()]);
             renderOrgPanel();
         }
 
@@ -3115,18 +3237,44 @@
             }
 
             const knowEl = document.getElementById('knowledgeBlocksList');
-            if (appState.knowledge.length === 0) {
+            const totalKnowledgeCount = appState.knowledge.length + orgSecretKnowledge.length;
+
+            if (totalKnowledgeCount === 0) {
                 knowEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhum documento ou aviso extra cadastrado ainda.</p>`;
             } else {
-                knowEl.innerHTML = appState.knowledge.map((item, idx) => `
-                    <div class="list-row">
+                const secretHtml = orgSecretKnowledge.map((item, idx) => `
+                    <div class="list-row" style="border-color: rgba(255, 145, 0, 0.35);">
                         <div class="list-row-info">
-                            <strong>${escapeHtml(item.title)}</strong>
+                            <div>
+                                <strong>${escapeHtml(item.title)}</strong>
+                                <span class="vis-badge secreto">🔒 Secreto (Só Equipe)</span>
+                            </div>
                             <small style="color:var(--text-secondary);">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
                         </div>
-                        <button class="danger-btn" onclick="deleteKnowledgeBlock(${idx})">Remover</button>
+                        <div class="list-row-actions">
+                            <button class="public-btn" title="Liberar este conteúdo também para visitantes" onclick="toggleKnowledgePrivacy('secreto', ${idx})">🌐 Tornar Público</button>
+                            <button class="danger-btn" onclick="deleteSecretKnowledgeBlock(${idx})">Remover</button>
+                        </div>
                     </div>
                 `).join('');
+
+                const publicHtml = appState.knowledge.map((item, idx) => `
+                    <div class="list-row">
+                        <div class="list-row-info">
+                            <div>
+                                <strong>${escapeHtml(item.title)}</strong>
+                                <span class="vis-badge publico">🌐 Público</span>
+                            </div>
+                            <small style="color:var(--text-secondary);">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
+                        </div>
+                        <div class="list-row-actions">
+                            <button class="secret-btn" title="Restringir este conteúdo apenas para a Equipe HOLOC" onclick="toggleKnowledgePrivacy('publico', ${idx})">🔒 Deixar Secreto</button>
+                            <button class="danger-btn" onclick="deleteKnowledgeBlock(${idx})">Remover</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                knowEl.innerHTML = secretHtml + publicHtml;
             }
 
             const logsBody = document.getElementById('logsTableBody');
@@ -3153,7 +3301,7 @@
 
             document.getElementById('configSavedMsg').style.display = 'none';
             document.getElementById('configErrorMsg').style.display = 'none';
-            document.getElementById('firebaseStatusText').innerHTML = `<span class="pulse-dot"></span> <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, senhas em <code>/ia_holoc/config</code>).`;
+            document.getElementById('firebaseStatusText').innerHTML = `<span class="pulse-dot"></span> <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, conteúdos secretos em <code>/ia_holoc_secreto</code>).`;
 
             updateFirebaseStorageMeter();
         }
@@ -3198,18 +3346,54 @@
         async function addKnowledgeBlock() {
             const title = document.getElementById('knowTitleInput').value.trim();
             const content = document.getElementById('knowContentInput').value.trim();
+            const isSecret = Boolean(document.getElementById('knowSecretCheckbox')?.checked);
             if (!title || !content) return;
 
-            appState.knowledge.push({ title, content, createdAt: Date.now() });
+            const newItem = { title, content, createdAt: Date.now() };
+
             document.getElementById('knowTitleInput').value = '';
             document.getElementById('knowContentInput').value = '';
-            await saveAppState();
+            if (document.getElementById('knowSecretCheckbox')) {
+                document.getElementById('knowSecretCheckbox').checked = false;
+            }
+
+            if (isSecret) {
+                orgSecretKnowledge.push(newItem);
+                await saveSecretKnowledge();
+            } else {
+                appState.knowledge.push(newItem);
+                await saveAppState();
+            }
+
+            renderOrgPanel();
+        }
+
+        async function toggleKnowledgePrivacy(currentVisibility, index) {
+            if (currentVisibility === 'publico') {
+                const item = appState.knowledge[index];
+                if (!item) return;
+                appState.knowledge.splice(index, 1);
+                orgSecretKnowledge.push(item);
+            } else {
+                const item = orgSecretKnowledge[index];
+                if (!item) return;
+                orgSecretKnowledge.splice(index, 1);
+                appState.knowledge.push(item);
+            }
+
+            await Promise.all([saveAppState(), saveSecretKnowledge()]);
             renderOrgPanel();
         }
 
         async function deleteKnowledgeBlock(index) {
             appState.knowledge.splice(index, 1);
             await saveAppState();
+            renderOrgPanel();
+        }
+
+        async function deleteSecretKnowledgeBlock(index) {
+            orgSecretKnowledge.splice(index, 1);
+            await saveSecretKnowledge();
             renderOrgPanel();
         }
 
@@ -3448,6 +3632,7 @@
                     body: JSON.stringify({
                         message: text,
                         mode: currentMode,
+                        profileId: currentMode === 'equipe' ? (activeProfileId || '') : '',
                         history: historyToSend,
                         extraContext
                     })
