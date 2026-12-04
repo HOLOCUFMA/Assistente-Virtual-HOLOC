@@ -3,7 +3,7 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Método não permitido.' });
     }
 
-    const { message, mode = 'visitante', history = [], extraContext = '' } = req.body || {};
+    const { message, mode = 'visitante', profileId = '', history = [], extraContext = '' } = req.body || {};
 
     if (!message || typeof message !== 'string') {
         return res.status(400).json({ error: 'Mensagem inválida.' });
@@ -13,6 +13,54 @@ export default async function handler(req, res) {
     if (!apiKey) {
         return res.status(500).json({ error: 'Chave da API não configurada no servidor.' });
     }
+
+    async function fetchSecretKnowledgeBlock(currentMode, currentProfileId) {
+        if (currentMode !== 'equipe') return '';
+
+        const dbUrl = (process.env.FIREBASE_DB_URL || 'https://holocponto-default-rtdb.firebaseio.com').replace(/\/$/, '');
+
+        try {
+            const requests = [fetch(`${dbUrl}/ia_holoc_secreto.json`)];
+            const cleanProfileId = typeof currentProfileId === 'string' ? currentProfileId.trim() : '';
+
+            if (cleanProfileId) {
+                requests.push(fetch(`${dbUrl}/ia_holoc/profiles/${encodeURIComponent(cleanProfileId)}/name.json`));
+            }
+
+            const responses = await Promise.all(requests);
+            const secretRes = responses[0];
+
+            if (cleanProfileId && responses[1]) {
+                if (!responses[1].ok) return '';
+                const profileName = await responses[1].json();
+                if (!profileName) return '';
+            }
+
+            if (!secretRes.ok) return '';
+            const secretData = await secretRes.json();
+            if (!secretData) return '';
+
+            const rawList = Array.isArray(secretData)
+                ? secretData
+                : (typeof secretData === 'object' ? Object.values(secretData) : []);
+
+            const validBlocks = rawList.filter(
+                item => item && typeof item.title === 'string' && typeof item.content === 'string' && item.content.trim()
+            );
+
+            if (validBlocks.length === 0) return '';
+
+            return (
+                '=== CONTEÚDOS RESTRITOS / SECRETOS (EXCLUSIVOS DA EQUIPE HOLOC) ===\n' +
+                validBlocks.map(k => `[${k.title.trim()}]\n${k.content.trim()}`).join('\n\n')
+            );
+        } catch (e) {
+            return '';
+        }
+    }
+
+    const secretContextBlock = await fetchSecretKnowledgeBlock(mode, profileId);
+    const combinedContext = [extraContext, secretContextBlock].filter(Boolean).join('\n\n');
 
     const modeLabel = mode === 'equipe' ? 'MODO EQUIPE (INTEGRANTE AUTENTICADO)' : 'MODO VISITANTE (ACESSO PÚBLICO)';
 
@@ -29,13 +77,14 @@ REGRAS OBRIGATÓRIAS DE COMUNICAÇÃO E PRIVACIDADE:
 1. NUNCA mencione sistemas internos, "sistema de ponto", "lista sincronizada", "banco de dados" ou limitações técnicas sobre acesso à lista da equipe.
 2. Sempre utilize os dados fornecidos no bloco de contexto atualizado abaixo como fonte oficial para responder sobre os nomes dos professores, coordenadores e integrantes de Extensão e Pesquisa.
 3. No MODO VISITANTE:
-   - Você pode informar livremente os nomes dos integrantes, professores/coordenação, suas frentes de atuação (Extensão ou Pesquisa) e os detalhes públicos dos projetos.
-   - Se alguém perguntar dias em que qualquer pessoa vai ao HOLOC, horários, carga horária acumulada, escalas ou informações pessoais, responda de forma educada e direta que essas informações são secretas e restritas ao acesso interno da equipe.
+  - Você pode informar livremente os nomes dos integrantes, professores/coordenação, suas frentes de atuação (Extensão ou Pesquisa) e os detalhes públicos dos projetos.
+  - Se alguém perguntar dias em que qualquer pessoa vai ao HOLOC, horários, carga horária acumulada, escalas ou informações pessoais, responda de forma educada e direta que essas informações são secretas e restritas ao acesso interno da equipe.
 4. No MODO EQUIPE:
-   - Responda com precisão quando o integrante autenticado perguntar sobre suas próprias horas acumuladas, total de dias comparecidos, datas e horários registrados.
-   - Se o integrante perguntar sobre as horas, dias de comparecimento ou dados pessoais de outro colega, informe que os registros individuais são secretos e visíveis apenas no perfil de cada integrante.
+  - Responda com precisão quando o integrante autenticado perguntar sobre suas próprias horas acumuladas, total de dias comparecidos, datas, horários registrados e períodos do HOLOC.
+  - Por padrão, responda apenas com os dados do integrante autenticado. Caso ele pergunte explicitamente sobre horas, frequência ou ranking de outros colegas da equipe, consulte os dados gerais da equipe no contexto abaixo.
+  - Utilize também os documentos da seção CONTEÚDOS RESTRITOS / SECRETOS (EXCLUSIVOS DA EQUIPE HOLOC) sempre que forem relevantes para responder ao integrante.
 
-${extraContext ? `\nCONTEXTO ATUALIZADO DO HOLOC:\n${extraContext}` : ''}`;
+${combinedContext ? `\nCONTEXTO ATUALIZADO DO HOLOC:\n${combinedContext}` : ''}`;
 
     const sanitizedHistory = Array.isArray(history)
         ? history
