@@ -258,8 +258,17 @@
             font-size: 0.85rem;
             display: none;
         }
+        .sync-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 12px;
+            background-color: rgba(74, 222, 128, 0.15);
+            color: #4ade80;
+            border: 1px solid #4ade80;
+        }
 
-        /* ================= PAINEL DE ORGANIZAÇÃO (IGUAL AO PONTO) ================= */
+        /* ================= PAINEL DE ORGANIZAÇÃO ================= */
         .org-overlay {
             position: fixed;
             inset: 0;
@@ -731,7 +740,7 @@
                 <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
             </div>
             <div class="form-group">
-                <label>Seu Nome (selecione da lista oficial ou digite)</label>
+                <label>Seu Nome (selecione da lista do ponto ou digite)</label>
                 <input type="text" id="newProfileName" list="holocMembersList" placeholder="Ex: Glauberson Victor">
                 <datalist id="holocMembersList"></datalist>
             </div>
@@ -791,10 +800,21 @@
             <!-- ABA 1: MEMBROS E PERFIS -->
             <div class="org-section active" id="orgTab-membros">
                 <div class="card-panel">
-                    <h3>Lista Oficial de Membros da Equipe (Ordem Alfabética)</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Os nomes cadastrados aqui aparecem automaticamente como sugestão ao criar um perfil na equipe.</p>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <h3>🔄 Sincronizados do Sistema de Ponto (Automático)</h3>
+                            <p style="font-size:0.85rem; color:#9aa0a6;">Nomes lidos diretamente de <code>holoc-ponto</code> no Firebase. A IA usa essa lista para responder quem faz parte da equipe.</p>
+                        </div>
+                        <button class="secondary-btn" onclick="syncFromPontoNow()">Atualizar do Ponto</button>
+                    </div>
+                    <div id="pontoSyncedList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+
+                <div class="card-panel">
+                    <h3>Nomes Adicionais Manuais (Opcional)</h3>
+                    <p style="font-size:0.85rem; color:#9aa0a6;">Caso queira incluir coordenadores ou convidados que não batem ponto.</p>
                     <div class="inline-add">
-                        <input type="text" id="addMemberInput" placeholder="Nome completo do bolsista, voluntário ou docente...">
+                        <input type="text" id="addMemberInput" placeholder="Nome completo...">
                         <button class="primary-btn" onclick="addOfficialMember()">+ Adicionar</button>
                     </div>
                     <div id="officialMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -930,28 +950,16 @@
     </main>
 
     <script>
-        // =========================================================================
-        // COLE AQUI A URL DO SEU FIREBASE REALTIME DATABASE (IGUAL DO SISTEMA DE PONTO)
-        // Exemplo: "https://seu-projeto-default-rtdb.firebaseio.com"
-        // Deixando vazio "", funciona localmente no navegador.
-        // =========================================================================
-        const FIREBASE_DB_URL = "";
+        // URL do Firebase Realtime Database compartilhada com o sistema de ponto
+        const FIREBASE_DB_URL = "https://holocponto-default-rtdb.firebaseio.com";
 
         const STORAGE_KEY = 'holoc_ia_state_v2';
         const DEFAULT_ORG_PASS = "holoc@canva2023";
         const DEFAULT_ORG_HINT = "Dica: mesma senha mestra da administração do sistema de ponto";
 
         const DEFAULT_MEMBERS = [
-            "Ana Beatriz Costa e Costa",
-            "Andre Felipe Leis Campos",
-            "Claudiane Ribeiro Pinto",
-            "Cristiane Anne Araújo Silva Machado",
-            "Glauberson Victor Melo Portugal Parada",
-            "Marcos Vinicius Costa Araújo",
-            "Maycon Silva de Araújo",
             "Prof. Cairo Cezar Braga de Sousa",
-            "Profa. Cristiane Rego Oliveira",
-            "Ronaldy Antonio Azevedo Sousa"
+            "Profa. Cristiane Rego Oliveira"
         ];
 
         let appState = {
@@ -965,11 +973,68 @@
             }
         };
 
+        // Lista lida em tempo real do nó /funcionarios do holoc-ponto
+        let pontoMembers = [];
+
         let currentMode = 'visitante';
         let activeProfileId = null;
         let activeChatId = null;
         let pendingProfileId = null;
         let currentMessages = [];
+
+        function parsePontoFuncionarios(raw) {
+            const list = [];
+            const seen = new Set();
+
+            function addEntry(name, detail = '') {
+                const cleanName = String(name || '').trim();
+                if (!cleanName || seen.has(cleanName.toLowerCase())) return;
+                seen.add(cleanName.toLowerCase());
+                list.push({ name: cleanName, detail: String(detail || '').trim() });
+            }
+
+            if (!raw) return list;
+
+            if (Array.isArray(raw)) {
+                raw.forEach(item => {
+                    if (typeof item === 'string') {
+                        addEntry(item);
+                    } else if (item && typeof item === 'object') {
+                        addEntry(item.nome || item.name, item.equipe || item.team || item.cargo || item.funcao);
+                    }
+                });
+            } else if (typeof raw === 'object') {
+                Object.entries(raw).forEach(([key, val]) => {
+                    if (typeof val === 'string') {
+                        addEntry(val);
+                    } else if (Array.isArray(val)) {
+                        val.forEach(sub => {
+                            if (typeof sub === 'string') addEntry(sub, key);
+                            else if (sub && typeof sub === 'object') {
+                                addEntry(sub.nome || sub.name, sub.equipe || key);
+                            }
+                        });
+                    } else if (val && typeof val === 'object') {
+                        addEntry(val.nome || val.name || key, val.equipe || val.team || val.cargo || val.funcao);
+                    }
+                });
+            }
+
+            return list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+        }
+
+        async function fetchPontoMembers() {
+            if (!FIREBASE_DB_URL) return;
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/funcionarios.json`);
+                if (res.ok) {
+                    const data = await res.json();
+                    pontoMembers = parsePontoFuncionarios(data);
+                }
+            } catch (e) {
+                console.warn('Não foi possível ler /funcionarios do ponto:', e);
+            }
+        }
 
         function normalizeState(raw) {
             const safe = raw && typeof raw === 'object' ? raw : {};
@@ -1019,6 +1084,8 @@
                     console.warn('Usando dados locais como fallback:', e);
                 }
             }
+
+            await fetchPontoMembers();
         }
 
         async function saveAppState() {
@@ -1103,16 +1170,21 @@
             });
         }
 
-        function showCreateProfile() {
+        async function showCreateProfile() {
+            await fetchPontoMembers();
             hideAllWelcomeSteps();
             document.getElementById('profileCreateStep').style.display = 'flex';
             document.getElementById('newProfileName').value = '';
             document.getElementById('newProfilePin').value = '';
             document.getElementById('createError').style.display = 'none';
 
+            const allNames = new Set([
+                ...pontoMembers.map(m => m.name),
+                ...appState.members
+            ]);
+
             const datalist = document.getElementById('holocMembersList');
-            datalist.innerHTML = appState.members
-                .slice()
+            datalist.innerHTML = Array.from(allNames)
                 .sort((a, b) => a.localeCompare(b, 'pt-BR'))
                 .map(name => `<option value="${escapeHtml(name)}">`)
                 .join('');
@@ -1222,8 +1294,29 @@
             document.getElementById('orgTab-' + tabName).classList.add('active');
         }
 
+        async function syncFromPontoNow() {
+            await fetchPontoMembers();
+            renderOrgPanel();
+        }
+
         function renderOrgPanel() {
-            // 1. Membros oficiais
+            // 1. Membros sincronizados do Sistema de Ponto
+            const pontoEl = document.getElementById('pontoSyncedList');
+            if (pontoMembers.length === 0) {
+                pontoEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum membro encontrado em <code>/funcionarios</code> no momento (verifique as regras de leitura do Firebase).</p>`;
+            } else {
+                pontoEl.innerHTML = pontoMembers.map(m => `
+                    <div class="list-row">
+                        <div class="list-row-info">
+                            <span>${escapeHtml(m.name)}</span>
+                            ${m.detail ? `<small style="color:#9aa0a6;">${escapeHtml(m.detail)}</small>` : ''}
+                        </div>
+                        <span class="sync-badge">Ativo no Ponto</span>
+                    </div>
+                `).join('');
+            }
+
+            // 2. Membros adicionais manuais
             const membersEl = document.getElementById('officialMembersList');
             const sortedMembers = appState.members.slice().sort((a, b) => a.localeCompare(b, 'pt-BR'));
             membersEl.innerHTML = sortedMembers.map(name => `
@@ -1233,7 +1326,7 @@
                 </div>
             `).join('');
 
-            // 2. Perfis ativos
+            // 3. Perfis ativos
             const profsEl = document.getElementById('orgProfilesList');
             const profIds = Object.keys(appState.profiles);
             if (profIds.length === 0) {
@@ -1257,7 +1350,7 @@
                 }).join('');
             }
 
-            // 3. Conhecimento extra
+            // 4. Conhecimento extra
             const knowEl = document.getElementById('knowledgeBlocksList');
             if (appState.knowledge.length === 0) {
                 knowEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum documento ou aviso extra cadastrado ainda.</p>`;
@@ -1273,7 +1366,7 @@
                 `).join('');
             }
 
-            // 4. Relatórios
+            // 5. Relatórios
             const logsBody = document.getElementById('logsTableBody');
             if (appState.logs.length === 0) {
                 logsBody.innerHTML = `<tr><td colspan="4" style="color:#9aa0a6; text-align:center;">Nenhuma pergunta registrada ainda.</td></tr>`;
@@ -1288,13 +1381,11 @@
                 `).join('');
             }
 
-            // 5. Configurações
+            // 6. Configurações
             document.getElementById('newOrgPassInput').value = appState.config.orgPassword;
             document.getElementById('newOrgHintInput').value = appState.config.orgHint;
             document.getElementById('configSavedMsg').style.display = 'none';
-            document.getElementById('firebaseStatusText').innerHTML = FIREBASE_DB_URL
-                ? `🟢 <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (dados salvos na nuvem em tempo real).`
-                : `🟡 <b>Modo Local (Navegador):</b> Cole o link do seu Firebase na variável <code>FIREBASE_DB_URL</code> do <code>index.html</code> para sincronizar entre todos os computadores da Fábrica Santa Amélia.`;
+            document.getElementById('firebaseStatusText').innerHTML = `🟢 <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (perfis salvos em <code>/ia_holoc</code> e equipe sincronizada de <code>/funcionarios</code>).`;
         }
 
         async function addOfficialMember() {
