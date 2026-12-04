@@ -14,7 +14,11 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: 'Chave da API não configurada no servidor.' });
     }
 
+    const modeLabel = mode === 'equipe' ? 'MODO EQUIPE (INTEGRANTE AUTENTICADO)' : 'MODO VISITANTE (ACESSO PÚBLICO)';
+
     const systemPrompt = `Você é a IA do HOLOC (Espaço Transdisciplinar de Desenvolvimento Humano e Profissional), ligado à Universidade Federal do Maranhão (UFMA) e localizado na Fábrica Santa Amélia, em São Luís - MA.
+
+MODO DE ACESSO ATUAL: ${modeLabel}
 
 INFORMAÇÕES INSTITUCIONAIS DO HOLOC:
 - Fundação e Coordenação: Idealizado e coordenado pelo Prof. Cairo Cezar Braga de Sousa e pela Profa. Cristiane Rego Oliveira.
@@ -39,35 +43,94 @@ ${extraContext ? `\nCONTEXTO ATUALIZADO DO HOLOC:\n${extraContext}` : ''}`;
               .slice(-8)
         : [];
 
-    try {
-        const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const messagesPayload = [
+        { role: 'system', content: systemPrompt },
+        ...sanitizedHistory,
+        { role: 'user', content: message }
+    ];
+
+    async function callGroqWithModel(modelId) {
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${apiKey}`,
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                model: 'llama-3.3-70b-versatile',
+                model: modelId,
                 temperature: 0.4,
                 max_tokens: 1024,
-                messages: [
-                    { role: 'system', content: systemPrompt },
-                    ...sanitizedHistory,
-                    { role: 'user', content: message }
-                ]
+                messages: messagesPayload
             })
         });
+        const data = await response.json();
+        return { ok: response.ok, status: response.status, data };
+    }
 
-        const data = await groqResponse.json();
-
-        if (!groqResponse.ok) {
-            return res.status(groqResponse.status).json({
-                error: data?.error?.message || 'Erro ao processar resposta na IA.'
+    async function fetchAvailableChatModels() {
+        try {
+            const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+                headers: { 'Authorization': `Bearer ${apiKey}` }
             });
+            if (!modelsRes.ok) return [];
+            const modelsJson = await modelsRes.json();
+            const allIds = Array.isArray(modelsJson?.data) ? modelsJson.data.map(m => m.id).filter(Boolean) : [];
+            const blockedKeywords = ['whisper', 'tts', 'guard', 'orpheus', 'embed', 'distil'];
+            return allIds.filter(id => !blockedKeywords.some(kw => id.toLowerCase().includes(kw)));
+        } catch (e) {
+            return [];
+        }
+    }
+
+    try {
+        const triedModels = new Set();
+        const queue = [
+            process.env.GROQ_MODEL,
+            'llama-3.1-8b-instant',
+            'openai/gpt-oss-120b',
+            'openai/gpt-oss-20b',
+            'meta-llama/llama-4-scout-17b-16e-instruct',
+            'qwen/qwen3-32b'
+        ].filter(Boolean);
+
+        let discoveredAccountModels = false;
+        let lastErrorMessage = 'Erro ao processar resposta na IA.';
+        let lastStatus = 500;
+
+        while (queue.length > 0) {
+            const currentModel = queue.shift();
+            if (triedModels.has(currentModel)) continue;
+            triedModels.add(currentModel);
+
+            const result = await callGroqWithModel(currentModel);
+
+            if (result.ok) {
+                const reply = result.data?.choices?.[0]?.message?.content?.trim() || 'Não consegui gerar uma resposta no momento.';
+                return res.status(200).json({ reply });
+            }
+
+            lastStatus = result.status;
+            lastErrorMessage = result.data?.error?.message || lastErrorMessage;
+            const errCode = result.data?.error?.code || '';
+            const isModelUnavailable =
+                errCode === 'model_not_found' ||
+                /does not exist|do not have access|decommissioned|not found/i.test(lastErrorMessage);
+
+            if (isModelUnavailable) {
+                if (!discoveredAccountModels) {
+                    discoveredAccountModels = true;
+                    const liveModels = await fetchAvailableChatModels();
+                    liveModels.forEach(m => {
+                        if (!triedModels.has(m)) queue.push(m);
+                    });
+                }
+                continue;
+            }
+
+            return res.status(lastStatus).json({ error: lastErrorMessage });
         }
 
-        const reply = data?.choices?.[0]?.message?.content?.trim() || 'Não consegui gerar uma resposta no momento.';
-        return res.status(200).json({ reply });
+        return res.status(lastStatus).json({ error: lastErrorMessage });
     } catch (error) {
         return res.status(500).json({ error: 'Falha interna ao consultar o modelo de IA.' });
     }
