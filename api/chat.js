@@ -5,7 +5,7 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Método não permitido' });
     }
 
-    const { message, mode = 'visitante' } = req.body;
+    const { message, mode = 'visitante' } = req.body || {};
     const GROQ_API_KEY = process.env.GROQ_API_KEY;
 
     if (!GROQ_API_KEY) {
@@ -30,6 +30,7 @@ export default async function handler(req, res) {
     const modelsToTry = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
     let responseData = null;
     let success = false;
+    let lastError = 'Não foi possível conectar aos modelos da Groq no momento.';
 
     for (let modelName of modelsToTry) {
         try {
@@ -58,9 +59,11 @@ export default async function handler(req, res) {
                 responseData = data;
                 success = true;
                 break;
+            } else {
+                lastError = data?.error?.message || `Erro HTTP ${response.status}`;
             }
         } catch (e) {
-            // Tenta o próximo modelo da lista
+            lastError = e.message;
         }
     }
 
@@ -68,6 +71,6 @@ export default async function handler(req, res) {
         const reply = responseData.choices?.[0]?.message?.content || "Desculpe, ocorreu um erro ao gerar a resposta.";
         return res.status(200).json({ reply });
     } else {
-        return res.status(500).json({ error: 'Não foi possível conectar aos modelos da Groq no momento.' });
+        return res.status(500).json({ error: lastError });
     }
 }
