@@ -3,46 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IA do HOLOC</title>
+    <title>IA do HOLOC • UFMA</title>
     <style>
+        :root {
+            --bg-primary: #121212;
+            --bg-surface: #1e1e1e;
+            --bg-elevated: #262626;
+            --bg-hover: #2f2f2f;
+            --border-subtle: #333333;
+            --accent-primary: #ff3d00;
+            --accent-secondary: #ff9100;
+            --accent-gradient: linear-gradient(135deg, #ff3d00 0%, #ff9100 100%);
+            --accent-glow: rgba(255, 61, 0, 0.28);
+            --accent-soft: rgba(255, 145, 0, 0.14);
+            --text-primary: #f5f5f5;
+            --text-secondary: #a3a3a3;
+            --success: #22c55e;
+            --danger: #ef4444;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
+
         body {
-            background-color: #131314;
-            color: #e3e3e3;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
             height: 100vh;
             display: flex;
             overflow: hidden;
+        }
+
+        /* ================= ANIMAÇÕES GLOBAIS ================= */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes msgPop {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes floatOrb {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            50% {
+                transform: translate(24px, -18px) scale(1.08);
+            }
+        }
+
+        @keyframes pulseDot {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.45;
+                transform: scale(0.82);
+            }
+        }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+            40% {
+                transform: translateY(-5px);
+                opacity: 1;
+            }
         }
 
         /* ================= TELA INICIAL (ESCOLHA DE PERFIL) ================= */
         .welcome-overlay {
             position: fixed;
             inset: 0;
-            background-color: #131314;
+            background-color: var(--bg-primary);
             z-index: 2000;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
-            padding: 24px;
+            padding: 28px 24px 20px;
             overflow-y: auto;
         }
+
+        .bg-ambient-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(95px);
+            pointer-events: none;
+            z-index: 0;
+            animation: floatOrb 9s ease-in-out infinite;
+        }
+        .orb-1 {
+            width: 340px;
+            height: 340px;
+            background: rgba(255, 61, 0, 0.14);
+            top: -80px;
+            left: -60px;
+        }
+        .orb-2 {
+            width: 320px;
+            height: 320px;
+            background: rgba(255, 145, 0, 0.12);
+            bottom: -70px;
+            right: -50px;
+            animation-delay: -4.5s;
+        }
+
+        .welcome-center {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 820px;
+            margin: auto 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
         .welcome-header {
             text-align: center;
-            margin-bottom: 32px;
+            margin-bottom: 34px;
+            animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .welcome-badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--accent-secondary);
+            background-color: var(--accent-soft);
+            border: 1px solid rgba(255, 145, 0, 0.35);
+            padding: 4px 14px;
+            border-radius: 999px;
+            margin-bottom: 12px;
         }
         .welcome-header h1 {
-            color: #ffb703;
-            font-size: 2rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.3rem;
+            font-weight: 800;
             margin-bottom: 8px;
         }
         .welcome-header p {
-            color: #9aa0a6;
+            color: var(--text-secondary);
             font-size: 1rem;
         }
 
@@ -54,75 +190,119 @@
             justify-content: center;
         }
         .role-card {
+            position: relative;
             flex: 1;
-            background-color: #1e1f20;
-            border: 2px solid #2d2f31;
-            border-radius: 18px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
             padding: 36px 28px;
             cursor: pointer;
-            transition: all 0.25s ease;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
             gap: 14px;
+            overflow: hidden;
+            animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .role-card:nth-child(1) { animation-delay: 0.08s; }
+        .role-card:nth-child(2) { animation-delay: 0.18s; }
+
+        .role-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
         }
         .role-card:hover {
-            border-color: #ffb703;
-            background-color: #252729;
-            transform: translateY(-4px);
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            border-color: var(--accent-primary);
+            background-color: var(--bg-elevated);
+            transform: translateY(-6px);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 22px var(--accent-glow);
+        }
+        .role-card:hover::before {
+            opacity: 1;
         }
         .role-icon {
-            font-size: 2.8rem;
-            background-color: rgba(255, 183, 3, 0.12);
-            width: 74px;
-            height: 74px;
-            border-radius: 16px;
+            font-size: 2.6rem;
+            background: linear-gradient(135deg, rgba(255, 61, 0, 0.16), rgba(255, 145, 0, 0.16));
+            border: 1px solid rgba(255, 145, 0, 0.25);
+            width: 76px;
+            height: 76px;
+            border-radius: 18px;
             display: flex;
             justify-content: center;
             align-items: center;
+            transition: transform 0.3s ease;
+        }
+        .role-card:hover .role-icon {
+            transform: scale(1.08) rotate(-3deg);
         }
         .role-card h2 {
-            color: #f8fafc;
+            color: var(--text-primary);
             font-size: 1.35rem;
         }
         .role-card p {
-            color: #9aa0a6;
+            color: var(--text-secondary);
             font-size: 0.92rem;
-            line-height: 1.5;
+            line-height: 1.55;
         }
 
         .org-entry-btn {
             margin-top: 28px;
-            background-color: #1e1f20;
-            color: #c4c7c5;
-            border: 1px solid #3c4043;
-            padding: 10px 20px;
-            border-radius: 20px;
+            background-color: var(--bg-surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 22px;
+            border-radius: 999px;
             font-size: 0.9rem;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.25s ease;
             display: flex;
             align-items: center;
             gap: 8px;
+            animation: fadeSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
         }
         .org-entry-btn:hover {
-            border-color: #ffb703;
-            color: #ffb703;
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
+            background-color: var(--bg-elevated);
+            transform: translateY(-2px);
+        }
+
+        .welcome-footer {
+            position: relative;
+            z-index: 1;
+            margin-top: 28px;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            opacity: 0.85;
+        }
+        .welcome-footer strong {
+            color: var(--accent-secondary);
+            font-weight: 600;
         }
 
         /* ================= CAIXAS DE PERFIL / LOGIN ================= */
         .profile-box {
             display: none;
-            background-color: #1e1f20;
-            border: 1px solid #3c4043;
-            border-radius: 18px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
             padding: 28px;
             max-width: 520px;
             width: 100%;
             flex-direction: column;
             gap: 16px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+            animation: scaleIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .profile-box-top {
             display: flex;
@@ -130,60 +310,65 @@
             align-items: center;
         }
         .profile-box-top h2 {
-            color: #ffb703;
+            color: var(--accent-secondary);
             font-size: 1.25rem;
         }
         .back-link {
             background: none;
             border: none;
-            color: #9aa0a6;
+            color: var(--text-secondary);
             cursor: pointer;
             font-size: 0.9rem;
+            transition: color 0.2s;
         }
         .back-link:hover {
-            color: #f8fafc;
+            color: var(--accent-secondary);
         }
 
         .profiles-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
             gap: 12px;
-            max-height: 240px;
+            max-height: 250px;
             overflow-y: auto;
             padding-right: 4px;
         }
         .profile-item {
-            background-color: #282a2c;
-            border: 1px solid #3c4043;
-            border-radius: 12px;
-            padding: 14px 10px;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 15px 10px;
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 8px;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
             text-align: center;
+            animation: fadeSlideUp 0.35s ease both;
         }
         .profile-item:hover {
-            border-color: #ffb703;
-            background-color: #323538;
+            border-color: var(--accent-primary);
+            background-color: var(--bg-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
         }
         .profile-avatar {
-            width: 42px;
-            height: 42px;
+            width: 44px;
+            height: 44px;
             border-radius: 50%;
-            background-color: #ffb703;
-            color: #131314;
+            background: var(--accent-gradient);
+            color: #ffffff;
             font-weight: bold;
             display: flex;
             justify-content: center;
             align-items: center;
             font-size: 1rem;
+            box-shadow: 0 4px 12px var(--accent-glow);
         }
         .profile-item span {
             font-size: 0.88rem;
-            color: #f8fafc;
+            color: var(--text-primary);
             font-weight: 500;
         }
 
@@ -194,20 +379,32 @@
         }
         .form-group label {
             font-size: 0.85rem;
-            color: #c4c7c5;
+            color: #d4d4d4;
         }
         .form-group input, .form-group textarea, .form-group select {
-            background-color: #131314;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
             border-radius: 10px;
             padding: 11px 14px;
-            color: #f8fafc;
+            color: var(--text-primary);
             font-size: 0.95rem;
             outline: none;
             resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
         .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
-            border-color: #ffb703;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .form-group select optgroup {
+            background-color: var(--bg-surface);
+            color: var(--accent-secondary);
+            font-weight: bold;
+        }
+        .form-group select option {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-weight: normal;
         }
         .form-group select option:disabled {
             color: #6b7280;
@@ -221,71 +418,91 @@
         }
         .hint-inline {
             font-size: 0.8rem;
-            color: #9aa0a6;
+            color: var(--text-secondary);
         }
         .primary-btn {
-            background-color: #ffb703;
-            color: #131314;
+            background: var(--accent-gradient);
+            color: #ffffff;
             border: none;
             border-radius: 10px;
             padding: 12px 16px;
             font-weight: bold;
             font-size: 0.95rem;
             cursor: pointer;
-            transition: opacity 0.2s;
+            transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+            box-shadow: 0 4px 14px var(--accent-glow);
         }
         .primary-btn:hover {
-            opacity: 0.9;
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+        .primary-btn:active {
+            transform: scale(0.98);
         }
         .danger-btn {
-            background-color: rgba(239, 68, 68, 0.15);
+            background-color: rgba(239, 68, 68, 0.14);
             color: #f87171;
-            border: 1px solid #ef4444;
+            border: 1px solid var(--danger);
             border-radius: 8px;
             padding: 6px 12px;
             font-size: 0.82rem;
             cursor: pointer;
+            transition: background-color 0.2s;
         }
         .danger-btn:hover {
             background-color: rgba(239, 68, 68, 0.28);
         }
         .secondary-btn {
-            background-color: #282a2c;
-            color: #e3e3e3;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
             border-radius: 8px;
             padding: 6px 12px;
             font-size: 0.82rem;
             cursor: pointer;
+            transition: all 0.2s;
         }
         .secondary-btn:hover {
-            border-color: #ffb703;
-            color: #ffb703;
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
         }
         .error-text {
             color: #f87171;
             font-size: 0.85rem;
             display: none;
+            animation: fadeSlideUp 0.25s ease both;
         }
         .success-text {
-            color: #4ade80;
+            color: var(--success);
             font-size: 0.85rem;
             display: none;
+            animation: fadeSlideUp 0.25s ease both;
         }
         .sync-badge {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             font-size: 0.75rem;
             padding: 3px 10px;
             border-radius: 12px;
-            background-color: rgba(74, 222, 128, 0.15);
-            color: #4ade80;
-            border: 1px solid #4ade80;
+            background-color: rgba(34, 197, 94, 0.14);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.45);
+        }
+        .pulse-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: var(--success);
+            display: inline-block;
+            animation: pulseDot 1.8s infinite;
         }
 
         /* ================= MEDIDOR DE ESPAÇO DO FIREBASE ================= */
         .storage-box {
-            background-color: #131314;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
             border-radius: 12px;
             padding: 16px;
             display: flex;
@@ -301,27 +518,27 @@
             font-size: 0.92rem;
         }
         .storage-used-val {
-            color: #ffb703;
+            color: var(--accent-secondary);
             font-weight: bold;
         }
         .storage-free-val {
-            color: #4ade80;
+            color: var(--success);
             font-weight: 600;
         }
         .storage-bar-bg {
             width: 100%;
             height: 12px;
-            background-color: #282a2c;
+            background-color: var(--bg-elevated);
             border-radius: 999px;
             overflow: hidden;
-            border: 1px solid #3c4043;
+            border: 1px solid var(--border-subtle);
         }
         .storage-bar-fill {
             height: 100%;
             width: 0%;
-            background-color: #4ade80;
+            background: var(--accent-gradient);
             border-radius: 999px;
-            transition: width 0.4s ease, background-color 0.3s ease;
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
         }
         .storage-sub-row {
             display: flex;
@@ -330,29 +547,30 @@
             flex-wrap: wrap;
             gap: 8px;
             font-size: 0.82rem;
-            color: #9aa0a6;
+            color: var(--text-secondary);
         }
 
         /* ================= PAINEL DE ORGANIZAÇÃO ================= */
         .org-overlay {
             position: fixed;
             inset: 0;
-            background-color: #131314;
+            background-color: var(--bg-primary);
             z-index: 2500;
             display: none;
             flex-direction: column;
             overflow: hidden;
+            animation: fadeSlideUp 0.3s ease both;
         }
         .org-topbar {
-            background-color: #1e1f20;
+            background-color: var(--bg-surface);
             padding: 16px 28px;
-            border-bottom: 1px solid #2d2f31;
+            border-bottom: 1px solid var(--border-subtle);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
         .org-topbar h2 {
-            color: #ffb703;
+            color: var(--accent-secondary);
             font-size: 1.25rem;
             display: flex;
             align-items: center;
@@ -362,24 +580,29 @@
             display: flex;
             gap: 8px;
             padding: 14px 28px;
-            background-color: #18191a;
-            border-bottom: 1px solid #2d2f31;
+            background-color: #171717;
+            border-bottom: 1px solid var(--border-subtle);
             overflow-x: auto;
         }
         .org-tab-btn {
-            background-color: #282a2c;
-            color: #c4c7c5;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
             padding: 9px 16px;
             border-radius: 10px;
             cursor: pointer;
             font-size: 0.9rem;
             white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .org-tab-btn:hover {
+            border-color: var(--accent-secondary);
+            color: var(--text-primary);
         }
         .org-tab-btn.active {
-            background-color: #ffb703;
-            color: #131314;
-            border-color: #ffb703;
+            background: var(--accent-gradient);
+            color: #ffffff;
+            border-color: var(--accent-primary);
             font-weight: bold;
         }
         .org-content {
@@ -394,13 +617,14 @@
             display: none;
             flex-direction: column;
             gap: 20px;
+            animation: fadeSlideUp 0.25s ease both;
         }
         .org-section.active {
             display: flex;
         }
         .card-panel {
-            background-color: #1e1f20;
-            border: 1px solid #2d2f31;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             border-radius: 14px;
             padding: 20px;
             display: flex;
@@ -408,7 +632,7 @@
             gap: 14px;
         }
         .card-panel h3 {
-            color: #ffb703;
+            color: var(--accent-secondary);
             font-size: 1.05rem;
         }
         .inline-add {
@@ -417,24 +641,29 @@
         }
         .inline-add input {
             flex: 1;
-            background-color: #131314;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
             border-radius: 10px;
             padding: 10px 14px;
-            color: #f8fafc;
+            color: var(--text-primary);
             outline: none;
         }
         .inline-add input:focus {
-            border-color: #ffb703;
+            border-color: var(--accent-primary);
         }
         .list-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding: 10px 14px;
-            background-color: #282a2c;
+            background-color: var(--bg-elevated);
+            border: 1px solid transparent;
             border-radius: 10px;
             gap: 12px;
+            transition: border-color 0.2s;
+        }
+        .list-row:hover {
+            border-color: var(--border-subtle);
         }
         .list-row-info {
             display: flex;
@@ -458,32 +687,34 @@
         th, td {
             text-align: left;
             padding: 10px 12px;
-            border-bottom: 1px solid #2d2f31;
+            border-bottom: 1px solid var(--border-subtle);
         }
         th {
-            color: #ffb703;
-            background-color: #282a2c;
+            color: var(--accent-secondary);
+            background-color: var(--bg-elevated);
         }
 
         /* ================= BARRA LATERAL DO CHAT ================= */
         .sidebar {
-            width: 270px;
-            background-color: #1e1f20;
+            width: 280px;
+            background-color: var(--bg-surface);
             padding: 18px 14px;
             display: flex;
             flex-direction: column;
             gap: 12px;
-            border-right: 1px solid #2d2f31;
+            border-right: 1px solid var(--border-subtle);
         }
         .brand {
-            color: #ffb703;
-            font-size: 1.15rem;
-            font-weight: bold;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.2rem;
+            font-weight: 800;
             padding: 4px 8px;
         }
         .user-card {
-            background-color: #282a2c;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
             border-radius: 12px;
             padding: 10px 12px;
             display: flex;
@@ -499,33 +730,74 @@
         .user-name {
             font-size: 0.9rem;
             font-weight: 600;
-            color: #f8fafc;
+            color: var(--text-primary);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
         .user-role {
             font-size: 0.75rem;
-            color: #ffb703;
+            color: var(--accent-secondary);
         }
         .switch-btn {
             background: none;
-            border: 1px solid #4b5563;
-            color: #c4c7c5;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
             padding: 5px 8px;
             border-radius: 8px;
             font-size: 0.75rem;
             cursor: pointer;
             flex-shrink: 0;
+            transition: all 0.2s;
         }
         .switch-btn:hover {
-            border-color: #ffb703;
-            color: #ffb703;
+            border-color: var(--accent-primary);
+            color: var(--accent-secondary);
+        }
+
+        /* Resumo rápido do ponto na barra lateral (Modo Equipe) */
+        .ponto-mini-card {
+            display: none;
+            background-color: var(--bg-primary);
+            border: 1px solid rgba(255, 145, 0, 0.3);
+            border-radius: 12px;
+            padding: 10px 12px;
+            flex-direction: column;
+            gap: 6px;
+            animation: fadeSlideUp 0.3s ease both;
+        }
+        .ponto-mini-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.76rem;
+            color: var(--accent-secondary);
+            font-weight: 600;
+        }
+        .ponto-mini-refresh {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.82rem;
+            padding: 0 2px;
+        }
+        .ponto-mini-refresh:hover {
+            color: var(--accent-secondary);
+        }
+        .ponto-mini-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            color: var(--text-primary);
+        }
+        .ponto-mini-stats b {
+            color: var(--accent-secondary);
         }
 
         .new-chat-btn {
-            background-color: #ffb703;
-            color: #131314;
+            background: var(--accent-gradient);
+            color: #ffffff;
             border: none;
             padding: 10px 14px;
             border-radius: 20px;
@@ -533,10 +805,12 @@
             cursor: pointer;
             font-size: 0.9rem;
             font-weight: bold;
-            transition: opacity 0.2s;
+            transition: transform 0.2s, filter 0.2s;
+            box-shadow: 0 4px 12px var(--accent-glow);
         }
         .new-chat-btn:hover {
-            opacity: 0.9;
+            filter: brightness(1.08);
+            transform: translateY(-1px);
         }
 
         .history-section {
@@ -549,7 +823,7 @@
         }
         .section-label {
             font-size: 0.75rem;
-            color: #9aa0a6;
+            color: var(--text-secondary);
             text-transform: uppercase;
             letter-spacing: 0.5px;
             padding: 4px 8px;
@@ -562,16 +836,18 @@
             border-radius: 10px;
             cursor: pointer;
             font-size: 0.85rem;
-            color: #c4c7c5;
-            transition: background 0.2s;
+            color: var(--text-secondary);
+            transition: all 0.2s;
             gap: 6px;
         }
         .chat-history-item:hover {
-            background-color: #282a2c;
+            background-color: var(--bg-elevated);
+            color: var(--text-primary);
         }
         .chat-history-item.active {
-            background-color: rgba(255, 183, 3, 0.15);
-            color: #ffb703;
+            background-color: var(--accent-soft);
+            color: var(--accent-secondary);
+            border: 1px solid rgba(255, 145, 0, 0.3);
             font-weight: 500;
         }
         .chat-title-text {
@@ -583,7 +859,7 @@
         .delete-chat-btn {
             background: none;
             border: none;
-            color: #9aa0a6;
+            color: var(--text-secondary);
             cursor: pointer;
             font-size: 1rem;
             padding: 0 4px;
@@ -595,13 +871,16 @@
         .sidebar-footer {
             margin-top: auto;
             padding-top: 10px;
-            border-top: 1px solid #2d2f31;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
         .sidebar-org-btn {
             width: 100%;
-            background-color: #282a2c;
-            color: #c4c7c5;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
             padding: 10px 12px;
             border-radius: 10px;
             cursor: pointer;
@@ -610,10 +889,21 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            transition: all 0.2s;
         }
         .sidebar-org-btn:hover {
-            border-color: #ffb703;
-            color: #ffb703;
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
+        }
+        .sidebar-credit {
+            text-align: center;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            padding: 2px 4px;
+        }
+        .sidebar-credit span {
+            color: var(--accent-secondary);
+            font-weight: 600;
         }
 
         /* ================= ÁREA PRINCIPAL DO CHAT ================= */
@@ -622,12 +912,14 @@
             display: flex;
             flex-direction: column;
             height: 100vh;
+            background-color: var(--bg-primary);
         }
         .top-header {
             padding: 14px 24px;
             font-weight: 600;
             font-size: 1.05rem;
-            border-bottom: 1px solid #2d2f31;
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--border-subtle);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -641,18 +933,18 @@
             font-size: 0.75rem;
             padding: 3px 10px;
             border-radius: 12px;
-            background-color: #282a2c;
-            color: #ffb703;
-            border: 1px solid #ffb703;
+            background-color: var(--accent-soft);
+            color: var(--accent-secondary);
+            border: 1px solid rgba(255, 145, 0, 0.45);
         }
         .mobile-actions {
             display: none;
             gap: 8px;
         }
         .mobile-btn {
-            background-color: #282a2c;
-            color: #ffb703;
-            border: 1px solid #3c4043;
+            background-color: var(--bg-elevated);
+            color: var(--accent-secondary);
+            border: 1px solid var(--border-subtle);
             padding: 6px 10px;
             border-radius: 8px;
             font-size: 0.8rem;
@@ -671,6 +963,7 @@
             display: flex;
             gap: 14px;
             align-items: flex-start;
+            animation: msgPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .msg-row.user {
             flex-direction: row-reverse;
@@ -687,13 +980,14 @@
             flex-shrink: 0;
         }
         .avatar.bot {
-            background-color: #1e293b;
-            color: #ffb703;
-            border: 1px solid #ffb703;
+            background-color: var(--bg-surface);
+            color: var(--accent-secondary);
+            border: 1px solid var(--accent-primary);
+            box-shadow: 0 0 10px var(--accent-glow);
         }
         .avatar.user {
-            background-color: #ffb703;
-            color: #131314;
+            background: var(--accent-gradient);
+            color: #ffffff;
         }
         .bubble {
             max-width: 80%;
@@ -705,13 +999,30 @@
         }
         .msg-row.bot .bubble {
             background-color: transparent;
-            color: #e3e3e3;
+            color: var(--text-primary);
             padding-left: 0;
         }
         .msg-row.user .bubble {
-            background-color: #282a2c;
-            color: #f8fafc;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
         }
+
+        .typing-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 2px;
+        }
+        .typing-dots span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: var(--accent-secondary);
+            animation: typingBounce 1.2s infinite ease-in-out;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
 
         .input-wrapper {
             padding: 16px 12% 24px;
@@ -719,23 +1030,28 @@
         .input-box {
             display: flex;
             align-items: center;
-            background-color: #1e1f20;
-            border: 1px solid #ffb703;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
             border-radius: 28px;
             padding: 8px 12px 8px 20px;
             gap: 10px;
+            transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .input-box:focus-within {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
         }
         .input-box input {
             flex: 1;
             background: transparent;
             border: none;
-            color: #f8fafc;
+            color: var(--text-primary);
             font-size: 0.95rem;
             outline: none;
         }
         .send-btn {
-            background-color: #ffb703;
-            color: #131314;
+            background: var(--accent-gradient);
+            color: #ffffff;
             border: none;
             width: 38px;
             height: 38px;
@@ -746,9 +1062,23 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            transition: transform 0.2s, filter 0.2s;
+            box-shadow: 0 3px 10px var(--accent-glow);
         }
         .send-btn:hover {
-            opacity: 0.9;
+            filter: brightness(1.1);
+            transform: scale(1.06);
+        }
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
 
         @media (max-width: 768px) {
@@ -763,95 +1093,105 @@
 
     <!-- ================= TELA INICIAL DE ESCOLHA ================= -->
     <div class="welcome-overlay" id="welcomeOverlay">
-        <div class="welcome-header">
-            <h1>✨ IA do HOLOC</h1>
-            <p>Espaço Transdisciplinar de Desenvolvimento Humano e Profissional • UFMA</p>
+        <div class="bg-ambient-orb orb-1"></div>
+        <div class="bg-ambient-orb orb-2"></div>
+
+        <div class="welcome-center">
+            <div class="welcome-header">
+                <span class="welcome-badge">UFMA • Extensão & Pesquisa</span>
+                <h1>✨ IA do HOLOC</h1>
+                <p>Espaço Transdisciplinar de Desenvolvimento Humano e Profissional</p>
+            </div>
+
+            <!-- Passo 1: Dois Retângulos Centrais -->
+            <div class="role-cards" id="roleCardsStep">
+                <div class="role-card" onclick="enterAsVisitor()">
+                    <div class="role-icon">🏛️</div>
+                    <h2>Sou Visitante</h2>
+                    <p>Conheça os projetos, subprojetos, nomes da equipe e localização do HOLOC na Fábrica Santa Amélia.</p>
+                </div>
+
+                <div class="role-card" onclick="showTeamProfiles()">
+                    <div class="role-icon">💡</div>
+                    <h2>Sou da Equipe HOLOC</h2>
+                    <p>Acesse seu perfil para acompanhar suas horas e dias de ponto, criar ideias e salvar suas conversas.</p>
+                </div>
+            </div>
+
+            <button class="org-entry-btn" id="orgEntryBtn" onclick="openOrgLogin()">
+                ⚙️ Organização (Gestão e Conhecimento)
+            </button>
+
+            <!-- Passo 2: Seleção / Criação de Perfil da Equipe -->
+            <div class="profile-box" id="profileSelectStep">
+                <div class="profile-box-top">
+                    <h2>Quem está acessando?</h2>
+                    <button class="back-link" onclick="backToRoles()">← Voltar</button>
+                </div>
+                <p style="font-size:0.88rem; color:var(--text-secondary);">Selecione seu perfil para carregar suas conversas salvas ou crie um novo:</p>
+                <div class="profiles-grid" id="profilesGrid"></div>
+                <button class="primary-btn" onclick="showCreateProfile()">+ Criar Novo Perfil da Equipe</button>
+            </div>
+
+            <!-- Passo 3: Criar Novo Perfil (Separado por Extensão, Pesquisa e Professores embaixo) -->
+            <div class="profile-box" id="profileCreateStep">
+                <div class="profile-box-top">
+                    <h2>Novo Perfil da Equipe</h2>
+                    <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
+                </div>
+                <p style="font-size:0.84rem; color:var(--text-secondary);">Selecione seu nome na categoria correspondente e informe a senha da equipe do HOLOC.</p>
+                <div class="form-group">
+                    <label>Selecione seu Nome na Lista Oficial</label>
+                    <select id="newProfileNameSelect">
+                        <option value="">Carregando lista do ponto...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Senha da Equipe (Verificação HOLOC)</label>
+                    <input type="password" id="newProfileTeamPass" placeholder="Digite a senha da equipe">
+                    <span class="hint-inline" id="teamPassHintDisplay"></span>
+                </div>
+                <div class="form-group">
+                    <label>Crie um PIN pessoal de 4 dígitos (salvo criptografado no Firebase)</label>
+                    <input type="password" id="newProfilePin" maxlength="4" inputmode="numeric" placeholder="Ex: 1234" onkeypress="if(event.key==='Enter') createProfile()">
+                </div>
+                <div class="error-text" id="createError"></div>
+                <button class="primary-btn" onclick="createProfile()">Salvar e Entrar</button>
+            </div>
+
+            <!-- Passo 4: Confirmar PIN do Perfil Existente -->
+            <div class="profile-box" id="profilePinStep">
+                <div class="profile-box-top">
+                    <h2 id="pinProfileTitle">Entrar no Perfil</h2>
+                    <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
+                </div>
+                <div class="form-group">
+                    <label>Digite seu PIN de 4 dígitos</label>
+                    <input type="password" id="loginPinInput" maxlength="4" inputmode="numeric" placeholder="••••" onkeypress="if(event.key==='Enter') confirmLoginPin()">
+                </div>
+                <div class="error-text" id="pinError">PIN incorreto. Tente novamente.</div>
+                <button class="primary-btn" onclick="confirmLoginPin()">Acessar Minhas Conversas</button>
+            </div>
+
+            <!-- Passo 5: Login da Organização -->
+            <div class="profile-box" id="orgLoginStep">
+                <div class="profile-box-top">
+                    <h2>⚙️ Acesso à Organização</h2>
+                    <button class="back-link" onclick="backToRoles()">← Voltar</button>
+                </div>
+                <p id="orgHintDisplay" style="font-size:0.85rem; color:var(--text-secondary);"></p>
+                <div class="form-group">
+                    <label>Senha da Organização</label>
+                    <input type="password" id="orgPasswordInput" placeholder="Digite a senha administrativa" onkeypress="if(event.key==='Enter') confirmOrgLogin()">
+                </div>
+                <div class="error-text" id="orgLoginError">Senha incorreta. Tente novamente.</div>
+                <button class="primary-btn" onclick="confirmOrgLogin()">Entrar na Organização</button>
+            </div>
         </div>
 
-        <!-- Passo 1: Dois Retângulos Centrais -->
-        <div class="role-cards" id="roleCardsStep">
-            <div class="role-card" onclick="enterAsVisitor()">
-                <div class="role-icon">🏛️</div>
-                <h2>Sou Visitante</h2>
-                <p>Conheça os projetos, subprojetos, equipe e localização do HOLOC na Fábrica Santa Amélia.</p>
-            </div>
-
-            <div class="role-card" onclick="showTeamProfiles()">
-                <div class="role-icon">💡</div>
-                <h2>Sou da Equipe HOLOC</h2>
-                <p>Acesse seu perfil para criar ideias de oficinas, dinâmicas e manter suas conversas salvas.</p>
-            </div>
-        </div>
-
-        <button class="org-entry-btn" id="orgEntryBtn" onclick="openOrgLogin()">
-            ⚙️ Organização (Gestão e Conhecimento)
-        </button>
-
-        <!-- Passo 2: Seleção / Criação de Perfil da Equipe -->
-        <div class="profile-box" id="profileSelectStep">
-            <div class="profile-box-top">
-                <h2>Quem está acessando?</h2>
-                <button class="back-link" onclick="backToRoles()">← Voltar</button>
-            </div>
-            <p style="font-size:0.88rem; color:#9aa0a6;">Selecione seu perfil para carregar suas conversas salvas ou crie um novo:</p>
-            <div class="profiles-grid" id="profilesGrid"></div>
-            <button class="primary-btn" onclick="showCreateProfile()">+ Criar Novo Perfil da Equipe</button>
-        </div>
-
-        <!-- Passo 3: Criar Novo Perfil (Restrito à Chamada + Senha da Equipe) -->
-        <div class="profile-box" id="profileCreateStep">
-            <div class="profile-box-top">
-                <h2>Novo Perfil da Equipe</h2>
-                <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
-            </div>
-            <p style="font-size:0.84rem; color:#9aa0a6;">Selecione seu nome na chamada e informe a senha da equipe do HOLOC para validar seu cadastro.</p>
-            <div class="form-group">
-                <label>Selecione seu Nome na Lista Oficial</label>
-                <select id="newProfileNameSelect">
-                    <option value="">Carregando lista do ponto...</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Senha da Equipe (Verificação HOLOC)</label>
-                <input type="password" id="newProfileTeamPass" placeholder="Digite a senha da equipe">
-                <span class="hint-inline" id="teamPassHintDisplay"></span>
-            </div>
-            <div class="form-group">
-                <label>Crie um PIN pessoal de 4 dígitos (salvo criptografado no Firebase)</label>
-                <input type="password" id="newProfilePin" maxlength="4" inputmode="numeric" placeholder="Ex: 1234" onkeypress="if(event.key==='Enter') createProfile()">
-            </div>
-            <div class="error-text" id="createError"></div>
-            <button class="primary-btn" onclick="createProfile()">Salvar e Entrar</button>
-        </div>
-
-        <!-- Passo 4: Confirmar PIN do Perfil Existente -->
-        <div class="profile-box" id="profilePinStep">
-            <div class="profile-box-top">
-                <h2 id="pinProfileTitle">Entrar no Perfil</h2>
-                <button class="back-link" onclick="showTeamProfiles()">← Voltar</button>
-            </div>
-            <div class="form-group">
-                <label>Digite seu PIN de 4 dígitos</label>
-                <input type="password" id="loginPinInput" maxlength="4" inputmode="numeric" placeholder="••••" onkeypress="if(event.key==='Enter') confirmLoginPin()">
-            </div>
-            <div class="error-text" id="pinError">PIN incorreto. Tente novamente.</div>
-            <button class="primary-btn" onclick="confirmLoginPin()">Acessar Minhas Conversas</button>
-        </div>
-
-        <!-- Passo 5: Login da Organização -->
-        <div class="profile-box" id="orgLoginStep">
-            <div class="profile-box-top">
-                <h2>⚙️ Acesso à Organização</h2>
-                <button class="back-link" onclick="backToRoles()">← Voltar</button>
-            </div>
-            <p id="orgHintDisplay" style="font-size:0.85rem; color:#9aa0a6;"></p>
-            <div class="form-group">
-                <label>Senha da Organização</label>
-                <input type="password" id="orgPasswordInput" placeholder="Digite a senha administrativa" onkeypress="if(event.key==='Enter') confirmOrgLogin()">
-            </div>
-            <div class="error-text" id="orgLoginError">Senha incorreta. Tente novamente.</div>
-            <button class="primary-btn" onclick="confirmOrgLogin()">Entrar na Organização</button>
-        </div>
+        <footer class="welcome-footer">
+            Desenvolvido por <strong>Glauberson Portugal</strong> • HOLOC / UFMA
+        </footer>
     </div>
 
     <!-- ================= PAINEL DE ORGANIZAÇÃO ================= -->
@@ -875,7 +1215,7 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                         <div>
                             <h3>🔄 Sincronizados do Sistema de Ponto (Automático)</h3>
-                            <p style="font-size:0.85rem; color:#9aa0a6;">Nomes lidos diretamente de <code>holoc-ponto</code> no Firebase. Somente essas pessoas (e os nomes extras abaixo) podem criar perfil.</p>
+                            <p style="font-size:0.85rem; color:var(--text-secondary);">Nomes e frentes (Extensão e Pesquisa) lidos diretamente de <code>holoc-ponto</code> no Firebase. Alterações feitas lá refletem automaticamente na IA.</p>
                         </div>
                         <button class="secondary-btn" onclick="syncFromPontoNow()">Atualizar do Ponto</button>
                     </div>
@@ -883,10 +1223,10 @@
                 </div>
 
                 <div class="card-panel">
-                    <h3>Nomes Adicionais Autorizados (Docentes / Convidados)</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Pessoas que não batem ponto, mas também têm permissão para criar perfil na equipe.</p>
+                    <h3>🎓 Professores e Coordenação (Exibidos no final da lista)</h3>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Docentes e convidados que não batem ponto, mas têm acesso autorizado para criar perfil.</p>
                     <div class="inline-add">
-                        <input type="text" id="addMemberInput" placeholder="Nome completo...">
+                        <input type="text" id="addMemberInput" placeholder="Nome completo do professor(a)...">
                         <button class="primary-btn" onclick="addOfficialMember()">+ Adicionar</button>
                     </div>
                     <div id="officialMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -894,7 +1234,7 @@
 
                 <div class="card-panel">
                     <h3>Perfis Ativos com Conversas Salvas</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Os PINs ficam criptografados (SHA-256). Caso algum integrante esqueça o PIN, você pode redefinir para <b>0000</b> ou excluir o perfil.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Os PINs ficam criptografados (SHA-256). Caso algum integrante esqueça o PIN, você pode redefinir para <b>0000</b> ou excluir o perfil.</p>
                     <div id="orgProfilesList" style="display:flex; flex-direction:column; gap:8px;"></div>
                 </div>
             </div>
@@ -903,7 +1243,7 @@
             <div class="org-section" id="orgTab-conhecimento">
                 <div class="card-panel">
                     <h3>Adicionar Informações Extras, Editais ou Textos de PDFs</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Cole aqui avisos novos, datas de eventos ou o texto copiado de um PDF do HOLOC. A IA usará esse conteúdo imediatamente nas respostas.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Cole aqui avisos novos, datas de eventos ou o texto copiado de um PDF do HOLOC. A IA usará esse conteúdo imediatamente nas respostas.</p>
                     <div class="form-group">
                         <label>Título do Assunto / Documento</label>
                         <input type="text" id="knowTitleInput" placeholder="Ex: Edital 2026.2 ou Cronograma EnvelheSER">
@@ -927,7 +1267,7 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
                             <h3>Histórico de Perguntas Realizadas</h3>
-                            <p style="font-size:0.85rem; color:#9aa0a6;">Exporte para planilha Excel para acompanhar as dúvidas mais frequentes da comunidade e da equipe.</p>
+                            <p style="font-size:0.85rem; color:var(--text-secondary);">Exporte para planilha Excel para acompanhar as dúvidas mais frequentes da comunidade e da equipe.</p>
                         </div>
                         <div style="display:flex; gap:8px;">
                             <button class="primary-btn" onclick="exportLogsCSV()">📥 Exportar Excel (.csv)</button>
@@ -954,7 +1294,7 @@
             <div class="org-section" id="orgTab-config">
                 <div class="card-panel">
                     <h3>🔑 Senha da Equipe (Para Criar Perfil)</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Exigida no momento em que alguém da chamada cria uma nova conta na IA do HOLOC.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Exigida no momento em que alguém da chamada cria uma nova conta na IA do HOLOC.</p>
                     <div class="form-group">
                         <label>Senha da Equipe</label>
                         <div class="pass-input-row">
@@ -970,7 +1310,7 @@
 
                 <div class="card-panel">
                     <h3>🛡️ Senha da Organização (Painel Administrativo)</h3>
-                    <p style="font-size:0.85rem; color:#9aa0a6;">Exigida para acessar esta área de gestão, relatórios e base de conhecimento.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Exigida para acessar esta área de gestão, relatórios e base de conhecimento.</p>
                     <div class="form-group">
                         <label>Senha da Organização</label>
                         <div class="pass-input-row">
@@ -992,7 +1332,7 @@
                         <h3>💾 Armazenamento & Status da Nuvem (Firebase)</h3>
                         <button type="button" class="secondary-btn" onclick="updateFirebaseStorageMeter()">🔄 Recalcular Espaço</button>
                     </div>
-                    <p id="firebaseStatusText" style="font-size:0.9rem; color:#c4c7c5;"></p>
+                    <p id="firebaseStatusText" style="font-size:0.9rem; color:#d4d4d4;"></p>
 
                     <div class="storage-box">
                         <div class="storage-top-row">
@@ -1024,6 +1364,18 @@
             <button class="switch-btn" onclick="openWelcomeScreen()">Trocar</button>
         </div>
 
+        <!-- Card rápido de frequência (visível apenas no Modo Equipe) -->
+        <div class="ponto-mini-card" id="pontoMiniCard">
+            <div class="ponto-mini-top">
+                <span id="pontoMiniCategory">⏱️ Meu Ponto</span>
+                <button class="ponto-mini-refresh" title="Atualizar horas do ponto" onclick="refreshTeamSidebarStats()">🔄</button>
+            </div>
+            <div class="ponto-mini-stats">
+                <span>Total: <b id="pontoMiniHours">--</b></span>
+                <span>Dias: <b id="pontoMiniDays">--</b></span>
+            </div>
+        </div>
+
         <button class="new-chat-btn" onclick="startNewChat()">+ Novo Chat</button>
 
         <div class="history-section" id="historySection" style="display:none;">
@@ -1033,6 +1385,7 @@
 
         <div class="sidebar-footer">
             <button class="sidebar-org-btn" onclick="openOrgLogin()">⚙️ Organização</button>
+            <div class="sidebar-credit">Desenvolvido por <span>Glauberson Portugal</span></div>
         </div>
     </aside>
 
@@ -1053,7 +1406,7 @@
 
         <div class="input-wrapper">
             <div class="input-box">
-                <input type="text" id="userInput" placeholder="Digite a sua dúvida sobre os projetos..." onkeypress="handleKeyPress(event)">
+                <input type="text" id="userInput" placeholder="Digite a sua dúvida sobre os projetos ou equipe..." onkeypress="handleKeyPress(event)">
                 <button class="send-btn" onclick="sendMessage()">➤</button>
             </div>
         </div>
@@ -1075,6 +1428,15 @@
             return atob('aG9sb2N1Zm1h');
         }
 
+        function normalizeCompare(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
         function formatBytes(bytes) {
             if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
             const units = ['B', 'KB', 'MB', 'GB'];
@@ -1085,6 +1447,13 @@
                 i++;
             }
             return `${val.toLocaleString('pt-BR', { minimumFractionDigits: i === 0 ? 0 : 2, maximumFractionDigits: 2 })} ${units[i]}`;
+        }
+
+        function formatMinutesToHours(totalMinutes) {
+            const safeMins = Math.max(0, Math.round(totalMinutes || 0));
+            const h = Math.floor(safeMins / 60);
+            const m = safeMins % 60;
+            return `${h}h ${String(m).padStart(2, '0')}min`;
         }
 
         // Criptografia SHA-256 para proteger os PINs antes de enviar ao Firebase
@@ -1173,6 +1542,7 @@
         };
 
         let pontoMembers = [];
+        let pontoRegistros = [];
 
         let currentMode = 'visitante';
         let activeProfileId = null;
@@ -1180,15 +1550,43 @@
         let pendingProfileId = null;
         let currentMessages = [];
 
+        function normalizeCategory(rawDetail, name = '') {
+            const d = normalizeCompare(rawDetail);
+            const n = normalizeCompare(name);
+            if (d.includes('prof') || d.includes('coord') || d.includes('docent') || n.startsWith('prof')) {
+                return 'professores';
+            }
+            if (d.includes('extens')) {
+                return 'extensao';
+            }
+            if (d.includes('pesquis')) {
+                return 'pesquisa';
+            }
+            return 'outros';
+        }
+
+        function formatDetailLabel(rawDetail, name = '') {
+            const cat = normalizeCategory(rawDetail, name);
+            if (cat === 'extensao') return 'Extensão';
+            if (cat === 'pesquisa') return 'Pesquisa';
+            if (cat === 'professores') return 'Professores / Coordenação';
+            return String(rawDetail || 'Equipe HOLOC').trim();
+        }
+
         function parsePontoFuncionarios(raw) {
             const list = [];
             const seen = new Set();
 
             function addEntry(name, detail = '') {
                 const cleanName = String(name || '').trim();
-                if (!cleanName || cleanName.startsWith('-') || seen.has(cleanName.toLowerCase())) return;
-                seen.add(cleanName.toLowerCase());
-                list.push({ name: cleanName, detail: String(detail || '').trim() });
+                const norm = normalizeCompare(cleanName);
+                if (!cleanName || cleanName.startsWith('-') || seen.has(norm)) return;
+                seen.add(norm);
+                list.push({
+                    name: cleanName,
+                    detail: String(detail || '').trim(),
+                    category: normalizeCategory(detail, cleanName)
+                });
             }
 
             function walk(node, inheritedTeam = '') {
@@ -1208,7 +1606,7 @@
                     if (node.nome || node.name) {
                         addEntry(
                             node.nome || node.name,
-                            node.equipe || node.team || node.cargo || node.funcao || inheritedTeam
+                            node.equipe || node.team || node.categoria || node.tipo || node.vinculo || node.cargo || node.funcao || inheritedTeam
                         );
                         return;
                     }
@@ -1228,6 +1626,197 @@
             return list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
         }
 
+        function parsePontoRegistros(raw) {
+            const pairedList = [];
+            const singlePunches = [];
+
+            function walk(node, inheritedDate = '', inheritedName = '') {
+                if (!node) return;
+
+                if (Array.isArray(node)) {
+                    node.forEach(item => walk(item, inheritedDate, inheritedName));
+                    return;
+                }
+
+                if (typeof node === 'object') {
+                    const candidateName = node.nome || node.name || node.funcionario || node.membro || inheritedName;
+                    const candidateDate = String(node.data || node.date || node.dia || inheritedDate || '').trim();
+
+                    // Formato 1: Turno pareado no mesmo objeto ({ nome, data, entrada, saida })
+                    const hasPairedFields = Boolean(
+                        node.entrada || node.horaEntrada || node.checkIn ||
+                        node.saida || node.horaSaida || node.checkOut
+                    );
+                    if (hasPairedFields && candidateName) {
+                        pairedList.push({
+                            nome: String(candidateName).trim(),
+                            data: candidateDate,
+                            entrada: String(node.entrada || node.horaEntrada || node.checkIn || '').trim(),
+                            saida: String(node.saida || node.horaSaida || node.checkOut || '').trim(),
+                            horas: node.horas || node.duracao || node.totalHoras || ''
+                        });
+                        return;
+                    }
+
+                    // Formato 2: Batida individual ({ nome, data, tipo: 'entrada'|'saida', hora })
+                    const punchTime = String(node.hora || node.horario || node.time || '').trim();
+                    const punchType = normalizeCompare(node.tipo || node.type || node.acao || node.registro || '');
+                    if (punchTime && (punchType.includes('entrada') || punchType.includes('saida') || punchType.includes('in') || punchType.includes('out')) && candidateName) {
+                        singlePunches.push({
+                            nome: String(candidateName).trim(),
+                            data: candidateDate,
+                            tipo: (punchType.includes('saida') || punchType.includes('out')) ? 'saida' : 'entrada',
+                            hora: punchTime,
+                            timestamp: node.timestamp || 0
+                        });
+                        return;
+                    }
+
+                    Object.entries(node).forEach(([key, val]) => {
+                        if (key.startsWith('-')) {
+                            walk(val, inheritedDate, inheritedName);
+                        } else if (/^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/.test(key) || /^\d{4}[\/\-]\d{2}[\/\-]\d{2}$/.test(key)) {
+                            walk(val, key.replace(/-/g, '/'), inheritedName);
+                        } else {
+                            walk(val, inheritedDate, inheritedName || key);
+                        }
+                    });
+                }
+            }
+
+            walk(raw);
+
+            // Pareia batidas individuais por pessoa e data caso o banco use Formato 2
+            if (singlePunches.length > 0) {
+                const grouped = {};
+                singlePunches.forEach(p => {
+                    const key = `${normalizeCompare(p.nome)}__${p.data}`;
+                    if (!grouped[key]) grouped[key] = { nome: p.nome, data: p.data, items: [] };
+                    grouped[key].items.push(p);
+                });
+
+                Object.values(grouped).forEach(group => {
+                    group.items.sort((a, b) => (parseTimeToMinutes(a.hora) ?? 0) - (parseTimeToMinutes(b.hora) ?? 0));
+                    let openEntrada = null;
+                    group.items.forEach(item => {
+                        if (item.tipo === 'entrada') {
+                            if (openEntrada !== null) {
+                                pairedList.push({ nome: group.nome, data: group.data, entrada: openEntrada, saida: '', horas: '' });
+                            }
+                            openEntrada = item.hora;
+                        } else {
+                            pairedList.push({ nome: group.nome, data: group.data, entrada: openEntrada || '', saida: item.hora, horas: '' });
+                            openEntrada = null;
+                        }
+                    });
+                    if (openEntrada !== null) {
+                        pairedList.push({ nome: group.nome, data: group.data, entrada: openEntrada, saida: '', horas: '' });
+                    }
+                });
+            }
+
+            return pairedList;
+        }
+
+        function parseTimeToMinutes(timeStr) {
+            const s = String(timeStr || '').trim();
+            if (!s) return null;
+
+            const hmMatch = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+            if (hmMatch) {
+                const h = parseInt(hmMatch[1], 10);
+                const m = parseInt(hmMatch[2], 10);
+                const sec = hmMatch[3] ? parseInt(hmMatch[3], 10) : 0;
+                return h * 60 + m + sec / 60;
+            }
+
+            const parsedDate = new Date(s);
+            if (!Number.isNaN(parsedDate.getTime())) {
+                return parsedDate.getHours() * 60 + parsedDate.getMinutes() + parsedDate.getSeconds() / 60;
+            }
+
+            return null;
+        }
+
+        function parseDateSortKey(dateStr) {
+            const s = String(dateStr || '').trim();
+            const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+            const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+            return s;
+        }
+
+        function calculateUserAttendance(userName) {
+            const targetNorm = normalizeCompare(userName);
+            const userLogs = pontoRegistros.filter(r => normalizeCompare(r.nome) === targetNorm);
+
+            let totalMinutes = 0;
+            let openShifts = 0;
+            const byDate = {};
+
+            userLogs.forEach(rec => {
+                const dayKey = rec.data || 'Data não informada';
+                if (!byDate[dayKey]) {
+                    byDate[dayKey] = {
+                        date: dayKey,
+                        sortKey: parseDateSortKey(dayKey),
+                        shifts: [],
+                        dayMinutes: 0
+                    };
+                }
+
+                const startMin = parseTimeToMinutes(rec.entrada);
+                const endMin = parseTimeToMinutes(rec.saida);
+                let shiftMins = 0;
+                let statusText = '';
+
+                if (startMin !== null && endMin !== null && endMin >= startMin) {
+                    shiftMins = endMin - startMin;
+                    statusText = `${rec.entrada} às ${rec.saida} (${formatMinutesToHours(shiftMins)})`;
+                } else if (rec.entrada && !rec.saida) {
+                    openShifts += 1;
+                    statusText = `Entrada às ${rec.entrada} (saída ainda não registrada / turno em andamento)`;
+                } else if (rec.horas) {
+                    const numH = parseFloat(String(rec.horas).replace(',', '.'));
+                    if (!Number.isNaN(numH)) {
+                        shiftMins = numH * 60;
+                        statusText = `${rec.entrada || '--'} às ${rec.saida || '--'} (${formatMinutesToHours(shiftMins)})`;
+                    } else {
+                        statusText = `${rec.entrada || '--'} às ${rec.saida || '--'}`;
+                    }
+                } else {
+                    statusText = `${rec.entrada || '--'} às ${rec.saida || '--'}`;
+                }
+
+                totalMinutes += shiftMins;
+                byDate[dayKey].dayMinutes += shiftMins;
+                byDate[dayKey].shifts.push(statusText);
+            });
+
+            const daysList = Object.values(byDate).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+
+            return {
+                totalRecords: userLogs.length,
+                totalDays: daysList.length,
+                totalMinutes,
+                formattedTotalHours: formatMinutesToHours(totalMinutes),
+                openShifts,
+                daysList
+            };
+        }
+
+        function getUserCurrentCategory(userName) {
+            const norm = normalizeCompare(userName);
+            const found = pontoMembers.find(m => normalizeCompare(m.name) === norm);
+            if (found) {
+                return formatDetailLabel(found.detail, found.name);
+            }
+            const inProfs = appState.members.some(m => normalizeCompare(m) === norm);
+            if (inProfs) return 'Professores / Coordenação';
+            return 'Equipe HOLOC';
+        }
+
         async function fetchPontoMembers() {
             if (!FIREBASE_DB_URL) return;
             const endpoints = ['/funcionarios.json', '/membros.json'];
@@ -1243,23 +1832,141 @@
                         }
                     }
                 } catch (e) {
-                    console.warn('Erro ao ler ponto:', e);
+                    console.warn('Erro ao ler membros do ponto:', e);
                 }
             }
         }
 
-        function getAuthorizedMembers() {
-            const seen = new Set();
-            const merged = [];
+        async function fetchPontoRegistros() {
+            if (!FIREBASE_DB_URL) return;
+            const endpoints = ['/registros.json', '/pontos.json'];
+            for (const path of endpoints) {
+                try {
+                    const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}${path}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data) {
+                            pontoRegistros = parsePontoRegistros(data);
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Erro ao ler registros de ponto:', e);
+                }
+            }
+        }
 
-            [...pontoMembers.map(m => m.name), ...appState.members].forEach(name => {
-                const clean = String(name || '').trim();
-                if (!clean || seen.has(clean.toLowerCase())) return;
-                seen.add(clean.toLowerCase());
-                merged.push(clean);
+        function getCategorizedMembers() {
+            const seen = new Set();
+            const groups = {
+                extensao: [],
+                pesquisa: [],
+                outros: [],
+                professores: []
+            };
+
+            pontoMembers.forEach(m => {
+                const clean = String(m.name || '').trim();
+                const norm = normalizeCompare(clean);
+                if (!clean || seen.has(norm)) return;
+                seen.add(norm);
+                const cat = m.category || normalizeCategory(m.detail, clean);
+                groups[cat].push(clean);
             });
 
-            return merged.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            appState.members.forEach(name => {
+                const clean = String(name || '').trim();
+                const norm = normalizeCompare(clean);
+                if (!clean || seen.has(norm)) return;
+                seen.add(norm);
+                groups.professores.push(clean);
+            });
+
+            Object.keys(groups).forEach(key => {
+                groups[key].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            });
+
+            return groups;
+        }
+
+        function getAuthorizedMembers() {
+            const groups = getCategorizedMembers();
+            return [
+                ...groups.extensao,
+                ...groups.pesquisa,
+                ...groups.outros,
+                ...groups.professores
+            ];
+        }
+
+        function buildDynamicExtraContext() {
+            const blocks = [];
+
+            // 1. Conhecimento institucional adicional cadastrado na aba Organização
+            if (appState.knowledge.length > 0) {
+                blocks.push(
+                    "=== INFORMAÇÕES INSTITUCIONAIS ADICIONAIS DO HOLOC ===\n" +
+                    appState.knowledge.map(k => `[${k.title}]\n${k.content}`).join('\n\n')
+                );
+            }
+
+            // 2. Lista atualizada em tempo real de integrantes (Pesquisa, Extensão e Professores)
+            const groups = getCategorizedMembers();
+            const directoryLines = [
+                "=== INTEGRANTES ATUAIS DO HOLOC (SINCRONIZADO EM TEMPO REAL COM O SISTEMA DE PONTO) ===",
+                `• Frente de Extensão (${groups.extensao.length}): ${groups.extensao.length > 0 ? groups.extensao.join(', ') : 'Nenhum cadastrado no momento.'}`,
+                `• Frente de Pesquisa (${groups.pesquisa.length}): ${groups.pesquisa.length > 0 ? groups.pesquisa.join(', ') : 'Nenhum cadastrado no momento.'}`
+            ];
+            if (groups.outros.length > 0) {
+                directoryLines.push(`• Outros Integrantes (${groups.outros.length}): ${groups.outros.join(', ')}`);
+            }
+            directoryLines.push(
+                `• Professores e Coordenação (${groups.professores.length}): ${groups.professores.length > 0 ? groups.professores.join(', ') : 'Nenhum cadastrado.'}`
+            );
+            blocks.push(directoryLines.join('\n'));
+
+            // 3. Regras de privacidade e dados conforme o modo ativo
+            if (currentMode === 'visitante') {
+                blocks.push(
+                    "=== REGRAS ESTRITAS DE PRIVACIDADE (MODO VISITANTE) ===\n" +
+                    "1. Você pode informar APENAS os nomes dos integrantes, professores/coordenação e em qual frente atuam (Extensão ou Pesquisa), além das informações públicas dos projetos do HOLOC.\n" +
+                    "2. É TERMINANTEMENTE PROIBIDO revelar, confirmar ou estimar dias em que qualquer pessoa vai ao HOLOC, horários de entrada/saída, total de horas acumuladas, escalas, turnos, telefone, e-mail ou qualquer informação pessoal/interna.\n" +
+                    "3. Caso o visitante pergunte sobre dias que alguém comparece, horas acumuladas, frequência ou informações pessoais de qualquer integrante, responda de forma educada e direta que essas informações são SECRETAS e restritas ao acesso interno da equipe."
+                );
+            } else if (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId]) {
+                const memberName = appState.profiles[activeProfileId].name;
+                const category = getUserCurrentCategory(memberName);
+                const stats = calculateUserAttendance(memberName);
+
+                let attendanceText =
+                    `=== DADOS INDIVIDUAIS DE FREQUÊNCIA DO USUÁRIO LOGADO ===\n` +
+                    `Integrante autenticado: ${memberName}\n` +
+                    `Frente/Categoria atual no sistema: ${category}\n` +
+                    `Total de dias com presença registrada: ${stats.totalDays} dia(s)\n` +
+                    `Carga horária total contabilizada: ${stats.formattedTotalHours}\n`;
+
+                if (stats.openShifts > 0) {
+                    attendanceText += `Observação: Há ${stats.openShifts} registro(s) de entrada sem saída finalizada ainda.\n`;
+                }
+
+                if (stats.daysList.length === 0) {
+                    attendanceText += `Detalhamento por dia: Nenhum registro de ponto encontrado no banco para ${memberName} até o momento.\n`;
+                } else {
+                    attendanceText += `Detalhamento completo dos dias comparecidos:\n` +
+                        stats.daysList.map(d =>
+                            `- Dia ${d.date} (Total no dia: ${formatMinutesToHours(d.dayMinutes)}): ${d.shifts.join(' | ')}`
+                        ).join('\n') + '\n';
+                }
+
+                attendanceText +=
+                    `\n[REGRA DE PRIVACIDADE INTERNA]\n` +
+                    `- Use os dados acima para responder com precisão quando ${memberName} perguntar sobre suas próprias horas, total de dias comparecidos, datas em que foi ou horários registrados.\n` +
+                    `- Se ${memberName} perguntar sobre as horas, dias de comparecimento ou informações pessoais de OUTRO integrante da equipe, informe que os registros individuais de frequência são secretos e visíveis apenas no perfil de cada integrante.`;
+
+                blocks.push(attendanceText);
+            }
+
+            return blocks.join('\n\n');
         }
 
         function normalizeState(raw) {
@@ -1396,7 +2103,7 @@
                     }
                 }
             } catch (e) {
-                // Caso a leitura na raiz esteja bloqueada, mede os nós individuais abaixo
+                // Fallback para nós individuais
             }
 
             if (!isFullRoot) {
@@ -1437,11 +2144,9 @@
             barEl.style.width = `${visualWidth}%`;
 
             if (rawPercent > 90) {
-                barEl.style.backgroundColor = '#f87171';
-            } else if (rawPercent > 70) {
-                barEl.style.backgroundColor = '#ffb703';
+                barEl.style.background = '#ef4444';
             } else {
-                barEl.style.backgroundColor = '#4ade80';
+                barEl.style.background = 'var(--accent-gradient)';
             }
 
             breakdownEl.textContent = isFullRoot
@@ -1472,20 +2177,23 @@
             document.getElementById('orgEntryBtn').style.display = 'flex';
         }
 
-        function enterAsVisitor() {
+        async function enterAsVisitor() {
             currentMode = 'visitante';
             activeProfileId = null;
             activeChatId = null;
             currentMessages = [];
+            pontoRegistros = []; // Garante que nenhum dado de frequência fique carregado no modo visitante
 
             document.getElementById('sidebarUserName').textContent = 'Visitante';
             document.getElementById('sidebarUserRole').textContent = 'Modo Institucional';
             document.getElementById('modeBadge').textContent = 'Visitante';
-            document.getElementById('userInput').placeholder = 'Digite a sua dúvida sobre os projetos...';
+            document.getElementById('userInput').placeholder = 'Digite a sua dúvida sobre os projetos ou equipe...';
             document.getElementById('historySection').style.display = 'none';
+            document.getElementById('pontoMiniCard').style.display = 'none';
             document.getElementById('welcomeOverlay').style.display = 'none';
 
             renderWelcomeMessage('Olá! Sou a IA do HOLOC (UFMA). Como posso ajudar você com os nossos projetos, equipe ou localização hoje?');
+            await fetchPontoMembers();
         }
 
         async function showTeamProfiles() {
@@ -1498,15 +2206,16 @@
 
             const ids = Object.keys(appState.profiles);
             if (ids.length === 0) {
-                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:#9aa0a6; padding:16px 0;">Nenhum perfil criado ainda. Clique no botão abaixo para criar o seu!</p>`;
+                grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--text-secondary); padding:16px 0;">Nenhum perfil criado ainda. Clique no botão abaixo para criar o seu!</p>`;
                 return;
             }
 
-            ids.forEach(id => {
+            ids.forEach((id, idx) => {
                 const prof = appState.profiles[id];
                 const initials = prof.name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
                 const item = document.createElement('div');
                 item.className = 'profile-item';
+                item.style.animationDelay = `${idx * 0.04}s`;
                 item.onclick = () => selectProfile(id);
                 item.innerHTML = `
                     <div class="profile-avatar">${escapeHtml(initials)}</div>
@@ -1514,6 +2223,13 @@
                 `;
                 grid.appendChild(item);
             });
+        }
+
+        function buildOptionList(names, existingNames) {
+            return names.map(name => {
+                const alreadyCreated = existingNames.has(normalizeCompare(name));
+                return `<option value="${escapeHtml(name)}" ${alreadyCreated ? 'disabled' : ''}>${escapeHtml(name)}${alreadyCreated ? ' (perfil já criado)' : ''}</option>`;
+            }).join('');
         }
 
         async function showCreateProfile() {
@@ -1530,21 +2246,34 @@
 
             document.getElementById('teamPassHintDisplay').textContent = appState.config.teamHint || '';
 
-            const authorized = getAuthorizedMembers();
+            const groups = getCategorizedMembers();
+            const totalCount = groups.extensao.length + groups.pesquisa.length + groups.outros.length + groups.professores.length;
+
             const existingNames = new Set(
-                Object.values(appState.profiles).map(p => String(p.name || '').trim().toLowerCase())
+                Object.values(appState.profiles).map(p => normalizeCompare(p.name))
             );
 
-            if (authorized.length === 0) {
+            if (totalCount === 0) {
                 selectEl.innerHTML = `<option value="">Nenhum nome encontrado na chamada</option>`;
                 return;
             }
 
-            selectEl.innerHTML = `<option value="">-- Selecione seu nome na lista oficial --</option>` +
-                authorized.map(name => {
-                    const alreadyCreated = existingNames.has(name.toLowerCase());
-                    return `<option value="${escapeHtml(name)}" ${alreadyCreated ? 'disabled' : ''}>${escapeHtml(name)}${alreadyCreated ? ' (perfil já criado)' : ''}</option>`;
-                }).join('');
+            let html = `<option value="">-- Selecione seu nome na lista oficial --</option>`;
+
+            if (groups.extensao.length > 0) {
+                html += `<optgroup label="🌱 Extensão">${buildOptionList(groups.extensao, existingNames)}</optgroup>`;
+            }
+            if (groups.pesquisa.length > 0) {
+                html += `<optgroup label="🔬 Pesquisa">${buildOptionList(groups.pesquisa, existingNames)}</optgroup>`;
+            }
+            if (groups.outros.length > 0) {
+                html += `<optgroup label="👥 Equipe HOLOC">${buildOptionList(groups.outros, existingNames)}</optgroup>`;
+            }
+            if (groups.professores.length > 0) {
+                html += `<optgroup label="🎓 Professores e Coordenação">${buildOptionList(groups.professores, existingNames)}</optgroup>`;
+            }
+
+            selectEl.innerHTML = html;
         }
 
         async function createProfile() {
@@ -1561,15 +2290,15 @@
 
             await loadAppState();
 
-            const authorizedLower = new Set(getAuthorizedMembers().map(n => n.toLowerCase()));
-            if (!authorizedLower.has(name.toLowerCase())) {
+            const authorizedLower = new Set(getAuthorizedMembers().map(n => normalizeCompare(n)));
+            if (!authorizedLower.has(normalizeCompare(name))) {
                 errEl.textContent = 'Apenas integrantes cadastrados no sistema de chamada podem criar perfil.';
                 errEl.style.display = 'block';
                 return;
             }
 
             const duplicate = Object.values(appState.profiles).some(
-                p => String(p.name || '').trim().toLowerCase() === name.toLowerCase()
+                p => normalizeCompare(p.name) === normalizeCompare(name)
             );
             if (duplicate) {
                 errEl.textContent = 'Já existe um perfil criado para este nome. Volte e entre pelo seu cartão.';
@@ -1627,16 +2356,35 @@
             }
         }
 
-        function enterTeamProfile(profileId) {
+        async function refreshTeamSidebarStats() {
+            if (currentMode !== 'equipe' || !activeProfileId || !appState.profiles[activeProfileId]) return;
+            const memberName = appState.profiles[activeProfileId].name;
+
+            document.getElementById('pontoMiniHours').textContent = '...';
+            document.getElementById('pontoMiniDays').textContent = '...';
+
+            await Promise.all([fetchPontoMembers(), fetchPontoRegistros()]);
+
+            const cat = getUserCurrentCategory(memberName);
+            const stats = calculateUserAttendance(memberName);
+
+            document.getElementById('sidebarUserRole').textContent = `Equipe • ${cat}`;
+            document.getElementById('pontoMiniCategory').textContent = `⏱️ ${cat}`;
+            document.getElementById('pontoMiniHours').textContent = stats.formattedTotalHours;
+            document.getElementById('pontoMiniDays').textContent = `${stats.totalDays} dia(s)`;
+        }
+
+        async function enterTeamProfile(profileId) {
             currentMode = 'equipe';
             activeProfileId = profileId;
             const prof = appState.profiles[profileId];
 
             document.getElementById('sidebarUserName').textContent = prof.name;
-            document.getElementById('sidebarUserRole').textContent = 'Equipe HOLOC • Ideias';
-            document.getElementById('modeBadge').textContent = 'Equipe (Ideias)';
-            document.getElementById('userInput').placeholder = 'Peça ideias de oficinas, dinâmicas, eventos ou integrações...';
+            document.getElementById('sidebarUserRole').textContent = 'Equipe HOLOC';
+            document.getElementById('modeBadge').textContent = 'Equipe';
+            document.getElementById('userInput').placeholder = 'Pergunte suas horas, dias de ponto ou peça ideias para o HOLOC...';
             document.getElementById('historySection').style.display = 'flex';
+            document.getElementById('pontoMiniCard').style.display = 'flex';
             document.getElementById('welcomeOverlay').style.display = 'none';
 
             renderHistorySidebar();
@@ -1647,6 +2395,8 @@
             } else {
                 startNewChat();
             }
+
+            await refreshTeamSidebarStats();
         }
 
         // ================= ABA DE ORGANIZAÇÃO =================
@@ -1702,24 +2452,27 @@
         }
 
         async function syncFromPontoNow() {
-            await fetchPontoMembers();
+            await Promise.all([fetchPontoMembers(), fetchPontoRegistros()]);
             renderOrgPanel();
         }
 
         function renderOrgPanel() {
             const pontoEl = document.getElementById('pontoSyncedList');
             if (pontoMembers.length === 0) {
-                pontoEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum membro encontrado em <code>/funcionarios</code> no momento (verifique as regras de leitura do Firebase).</p>`;
+                pontoEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhum membro encontrado em <code>/funcionarios</code> no momento (verifique as regras de leitura do Firebase).</p>`;
             } else {
-                pontoEl.innerHTML = pontoMembers.map(m => `
-                    <div class="list-row">
-                        <div class="list-row-info">
-                            <span>${escapeHtml(m.name)}</span>
-                            ${m.detail ? `<small style="color:#9aa0a6;">${escapeHtml(m.detail)}</small>` : ''}
+                pontoEl.innerHTML = pontoMembers.map(m => {
+                    const label = formatDetailLabel(m.detail, m.name);
+                    return `
+                        <div class="list-row">
+                            <div class="list-row-info">
+                                <span>${escapeHtml(m.name)}</span>
+                                ${label ? `<small style="color:var(--accent-secondary);">${escapeHtml(label)}</small>` : ''}
+                            </div>
+                            <span class="sync-badge"><span class="pulse-dot"></span> Ativo no Ponto</span>
                         </div>
-                        <span class="sync-badge">Ativo no Ponto</span>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             }
 
             const membersEl = document.getElementById('officialMembersList');
@@ -1734,7 +2487,7 @@
             const profsEl = document.getElementById('orgProfilesList');
             const profIds = Object.keys(appState.profiles);
             if (profIds.length === 0) {
-                profsEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum perfil criado até o momento.</p>`;
+                profsEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhum perfil criado até o momento.</p>`;
             } else {
                 profsEl.innerHTML = profIds.map(id => {
                     const p = appState.profiles[id];
@@ -1743,7 +2496,7 @@
                         <div class="list-row">
                             <div class="list-row-info">
                                 <strong>${escapeHtml(p.name)}</strong>
-                                <small style="color:#9aa0a6;">${count} conversa(s) salva(s) • PIN criptografado (SHA-256)</small>
+                                <small style="color:var(--text-secondary);">${count} conversa(s) salva(s) • PIN criptografado (SHA-256)</small>
                             </div>
                             <div class="list-row-actions">
                                 <button class="secondary-btn" onclick="resetProfilePin('${id}')">Resetar PIN (0000)</button>
@@ -1756,13 +2509,13 @@
 
             const knowEl = document.getElementById('knowledgeBlocksList');
             if (appState.knowledge.length === 0) {
-                knowEl.innerHTML = `<p style="color:#9aa0a6; font-size:0.85rem;">Nenhum documento ou aviso extra cadastrado ainda.</p>`;
+                knowEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhum documento ou aviso extra cadastrado ainda.</p>`;
             } else {
                 knowEl.innerHTML = appState.knowledge.map((item, idx) => `
                     <div class="list-row">
                         <div class="list-row-info">
                             <strong>${escapeHtml(item.title)}</strong>
-                            <small style="color:#9aa0a6;">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
+                            <small style="color:var(--text-secondary);">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
                         </div>
                         <button class="danger-btn" onclick="deleteKnowledgeBlock(${idx})">Remover</button>
                     </div>
@@ -1771,7 +2524,7 @@
 
             const logsBody = document.getElementById('logsTableBody');
             if (appState.logs.length === 0) {
-                logsBody.innerHTML = `<tr><td colspan="4" style="color:#9aa0a6; text-align:center;">Nenhuma pergunta registrada ainda.</td></tr>`;
+                logsBody.innerHTML = `<tr><td colspan="4" style="color:var(--text-secondary); text-align:center;">Nenhuma pergunta registrada ainda.</td></tr>`;
             } else {
                 logsBody.innerHTML = appState.logs.slice().reverse().map(log => `
                     <tr>
@@ -1793,7 +2546,7 @@
 
             document.getElementById('configSavedMsg').style.display = 'none';
             document.getElementById('configErrorMsg').style.display = 'none';
-            document.getElementById('firebaseStatusText').innerHTML = `🟢 <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, senhas em <code>/ia_holoc/config</code> e equipe sincronizada de <code>/funcionarios</code>).`;
+            document.getElementById('firebaseStatusText').innerHTML = `<span class="pulse-dot"></span> <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (PINs criptografados com SHA-256 em <code>/ia_holoc/profiles</code>, senhas em <code>/ia_holoc/config</code>, equipe em <code>/funcionarios</code> e frequência individual em <code>/registros</code>).`;
 
             updateFirebaseStorageMeter();
         }
@@ -1916,7 +2669,7 @@
             if (currentMode === 'equipe' && activeProfileId) {
                 renderHistorySidebar();
                 const firstName = appState.profiles[activeProfileId].name.split(' ')[0];
-                renderWelcomeMessage(`Olá, <b>${escapeHtml(firstName)}</b>! Estou no <b>Modo Equipe</b>. Peça ideias de oficinas, dinâmicas, eventos ou integrações entre os subprojetos do HOLOC — tudo ficará salvo no seu perfil.`);
+                renderWelcomeMessage(`Olá, <b>${escapeHtml(firstName)}</b>! Estou no <b>Modo Equipe</b>. Você pode consultar suas horas acumuladas, os dias em que bateu ponto ou pedir ideias de oficinas e dinâmicas para o HOLOC.`);
             } else {
                 renderWelcomeMessage('Nova conversa iniciada! Como posso ajudar você hoje?');
             }
@@ -1959,7 +2712,7 @@
             const ids = Object.keys(chats).reverse();
 
             if (ids.length === 0) {
-                listEl.innerHTML = `<div style="padding:8px; font-size:0.8rem; color:#9aa0a6;">Nenhuma conversa salva ainda.</div>`;
+                listEl.innerHTML = `<div style="padding:8px; font-size:0.8rem; color:var(--text-secondary);">Nenhuma conversa salva ainda.</div>`;
                 return;
             }
 
@@ -2002,21 +2755,20 @@
 
         function appendMessageDOM(role, content) {
             const container = document.getElementById('chatMessages');
+            const row = document.createElement('div');
+            row.className = `msg-row ${role}`;
             if (role === 'user') {
-                container.innerHTML += `
-                    <div class="msg-row user">
-                        <div class="avatar user">U</div>
-                        <div class="bubble">${escapeHtml(content)}</div>
-                    </div>
+                row.innerHTML = `
+                    <div class="avatar user">U</div>
+                    <div class="bubble">${escapeHtml(content)}</div>
                 `;
             } else {
-                container.innerHTML += `
-                    <div class="msg-row bot">
-                        <div class="avatar bot">H</div>
-                        <div class="bubble">${formatBotText(content)}</div>
-                    </div>
+                row.innerHTML = `
+                    <div class="avatar bot">H</div>
+                    <div class="bubble">${formatBotText(content)}</div>
                 `;
             }
+            container.appendChild(row);
         }
 
         function handleKeyPress(event) {
@@ -2050,18 +2802,29 @@
             const historyToSend = currentMessages.slice(-8);
             currentMessages.push({ role: 'user', content: text });
 
-            const extraContext = appState.knowledge
-                .map(k => `[${k.title}]\n${k.content}`)
-                .join('\n\n');
-
             const loadingId = 'loading-' + Date.now();
-            messagesContainer.innerHTML += `
-                <div class="msg-row bot" id="${loadingId}">
-                    <div class="avatar bot">H</div>
-                    <div class="bubble" style="color:#9aa0a6;">Pensando...</div>
+            const loadingRow = document.createElement('div');
+            loadingRow.className = 'msg-row bot';
+            loadingRow.id = loadingId;
+            loadingRow.innerHTML = `
+                <div class="avatar bot">H</div>
+                <div class="bubble">
+                    <div class="typing-dots"><span></span><span></span><span></span></div>
                 </div>
             `;
+            messagesContainer.appendChild(loadingRow);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            // Atualiza dados em tempo real do Firebase antes de montar o contexto da IA
+            if (currentMode === 'equipe') {
+                await Promise.all([fetchPontoMembers(), fetchPontoRegistros()]);
+                refreshTeamSidebarStats();
+            } else {
+                pontoRegistros = [];
+                await fetchPontoMembers();
+            }
+
+            const extraContext = buildDynamicExtraContext();
 
             try {
                 const response = await fetch('/api/chat', {
@@ -2080,7 +2843,6 @@
 
                 if (response.ok && data.reply) {
                     loadingEl.querySelector('.bubble').innerHTML = formatBotText(data.reply);
-                    loadingEl.querySelector('.bubble').style.color = '#e3e3e3';
 
                     currentMessages.push({ role: 'assistant', content: data.reply });
 
@@ -2099,11 +2861,11 @@
                         renderHistorySidebar();
                     }
                 } else {
-                    loadingEl.querySelector('.bubble').innerHTML = `<b style="color:#ffb703;">Aviso:</b> ${escapeHtml(data.error || 'Erro ao conectar com o servidor.')}`;
+                    loadingEl.querySelector('.bubble').innerHTML = `<b style="color:var(--accent-secondary);">Aviso:</b> ${escapeHtml(data.error || 'Erro ao conectar com o servidor.')}`;
                 }
             } catch (error) {
                 const loadingEl = document.getElementById(loadingId);
-                loadingEl.querySelector('.bubble').innerHTML = `<b style="color:#ffb703;">Aviso:</b> Falha de rede ao tentar acessar o servidor.`;
+                loadingEl.querySelector('.bubble').innerHTML = `<b style="color:var(--accent-secondary);">Aviso:</b> Falha de rede ao tentar acessar o servidor.`;
             }
 
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
