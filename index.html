@@ -735,6 +735,14 @@
         }
 
         /* ================= BARRA LATERAL DO CHAT ================= */
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.65);
+            z-index: 1400;
+            backdrop-filter: blur(2px);
+        }
         .sidebar {
             width: 280px;
             background-color: var(--bg-surface);
@@ -751,9 +759,14 @@
             justify-content: space-between;
             gap: 8px;
         }
+        .brand-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
         .sidebar-logo {
-            max-width: 165px;
-            max-height: 44px;
+            max-width: 155px;
+            max-height: 42px;
             width: auto;
             height: auto;
             object-fit: contain;
@@ -768,6 +781,25 @@
             padding: 2px 8px;
             border-radius: 999px;
             white-space: nowrap;
+        }
+        .mobile-close-sidebar {
+            display: none;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            line-height: 1;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .mobile-close-sidebar:hover {
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
         }
         .brand {
             background: var(--accent-gradient);
@@ -977,6 +1009,7 @@
             flex-direction: column;
             height: 100vh;
             background-color: var(--bg-primary);
+            min-width: 0;
         }
         .top-header {
             padding: 14px 24px;
@@ -987,17 +1020,44 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
         }
         .header-left {
             display: flex;
             align-items: center;
             gap: 10px;
+            min-width: 0;
+        }
+        .mobile-menu-btn {
+            display: none;
+            background-color: var(--bg-elevated);
+            color: var(--accent-secondary);
+            border: 1px solid var(--border-subtle);
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            font-size: 1.15rem;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .mobile-menu-btn:hover {
+            border-color: var(--accent-secondary);
+            background-color: var(--bg-hover);
         }
         .mobile-logo {
             display: none;
-            height: 28px;
+            height: 26px;
             width: auto;
             object-fit: contain;
+            flex-shrink: 0;
+        }
+        .header-title-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .mode-badge {
             font-size: 0.75rem;
@@ -1006,18 +1066,20 @@
             background-color: var(--accent-soft);
             color: var(--accent-secondary);
             border: 1px solid rgba(255, 145, 0, 0.45);
+            flex-shrink: 0;
         }
         .mobile-actions {
             display: none;
-            gap: 8px;
+            gap: 6px;
+            flex-shrink: 0;
         }
         .mobile-btn {
             background-color: var(--bg-elevated);
             color: var(--accent-secondary);
             border: 1px solid var(--border-subtle);
-            padding: 6px 10px;
+            padding: 6px 9px;
             border-radius: 8px;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             cursor: pointer;
         }
 
@@ -1153,10 +1215,41 @@
 
         @media (max-width: 768px) {
             .role-cards { flex-direction: column; }
-            .sidebar { display: none; }
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 285px;
+                max-width: 84vw;
+                z-index: 1500;
+                transform: translateX(-100%);
+                transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+                box-shadow: 8px 0 28px rgba(0, 0, 0, 0.65);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .sidebar-backdrop.open {
+                display: block;
+            }
+            .mobile-close-sidebar {
+                display: flex;
+            }
+            .mobile-menu-btn {
+                display: flex;
+            }
+            .top-header {
+                padding: 12px 14px;
+                font-size: 0.95rem;
+            }
             .mobile-logo { display: block; }
             .mobile-actions { display: flex; }
             .chat-messages, .input-wrapper { padding-left: 16px; padding-right: 16px; }
+        }
+
+        @media (max-width: 440px) {
+            .mobile-logo { display: none; }
         }
     </style>
 </head>
@@ -1428,11 +1521,15 @@
     </div>
 
     <!-- ================= BARRA LATERAL DO CHAT ================= -->
-    <aside class="sidebar">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
+    <aside class="sidebar" id="appSidebar">
         <div class="brand-wrap">
-            <img src="Logo Holoc novo branco.svg" alt="HOLOC" class="sidebar-logo" onerror="this.style.display='none'; document.getElementById('sidebarFallbackBrand').style.display='block';">
-            <div class="brand" id="sidebarFallbackBrand" style="display:none;">✨ IA do HOLOC</div>
-            <span class="brand-tag">IA</span>
+            <div class="brand-left">
+                <img src="Logo Holoc novo branco.svg" alt="HOLOC" class="sidebar-logo" onerror="this.style.display='none'; document.getElementById('sidebarFallbackBrand').style.display='block';">
+                <div class="brand" id="sidebarFallbackBrand" style="display:none;">✨ IA do HOLOC</div>
+                <span class="brand-tag">IA</span>
+            </div>
+            <button class="mobile-close-sidebar" onclick="closeMobileSidebar()" aria-label="Fechar menu" title="Fechar menu">&times;</button>
         </div>
 
         <div class="user-card">
@@ -1472,8 +1569,9 @@
     <main class="main-area">
         <header class="top-header">
             <div class="header-left">
+                <button class="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Abrir conversas e menu" title="Conversas e menu">☰</button>
                 <img src="Logo Holoc novo branco.svg" alt="HOLOC" class="mobile-logo" onerror="this.style.display='none'">
-                <span>Assistente Virtual HOLOC</span>
+                <span class="header-title-text">Assistente Virtual HOLOC</span>
                 <span id="modeBadge" class="mode-badge">Visitante</span>
             </div>
             <div class="mobile-actions">
@@ -1506,6 +1604,16 @@
 
         function getSeedTeamPass() {
             return atob('aG9sb2N1Zm1h');
+        }
+
+        function toggleMobileSidebar() {
+            document.getElementById('appSidebar').classList.toggle('open');
+            document.getElementById('sidebarBackdrop').classList.toggle('open');
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('appSidebar').classList.remove('open');
+            document.getElementById('sidebarBackdrop').classList.remove('open');
         }
 
         function normalizeCompare(str) {
@@ -2299,6 +2407,7 @@
         }
 
         function openWelcomeScreen() {
+            closeMobileSidebar();
             document.getElementById('welcomeOverlay').style.display = 'flex';
             backToRoles();
         }
@@ -2533,6 +2642,7 @@
 
         // ================= ABA DE ORGANIZAÇÃO =================
         async function openOrgLogin() {
+            closeMobileSidebar();
             await loadAppState();
             document.getElementById('welcomeOverlay').style.display = 'flex';
             hideAllWelcomeSteps();
@@ -2795,6 +2905,7 @@
 
         // ================= GESTÃO DE CHATS =================
         function startNewChat() {
+            closeMobileSidebar();
             activeChatId = 'chat_' + Date.now();
             currentMessages = [];
 
@@ -2809,6 +2920,7 @@
 
         function loadChat(chatId) {
             if (!activeProfileId || !appState.profiles[activeProfileId]?.chats?.[chatId]) return;
+            closeMobileSidebar();
             activeChatId = chatId;
             const chat = appState.profiles[activeProfileId].chats[chatId];
             currentMessages = [...(chat.messages || [])];
