@@ -3185,8 +3185,37 @@
             ];
         }
 
-        function buildDynamicExtraContext() {
+        // ================= FILTROS SOB DEMANDA PARA ECONOMIA DE TOKENS =================
+        function questionNeedsTeamDirectory(questionText) {
+            const q = normalizeCompare(questionText);
+            const keywords = [
+                'equipe', 'membro', 'membros', 'integrante', 'integrantes',
+                'bolsista', 'bolsistas', 'voluntario', 'voluntarios',
+                'professor', 'professores', 'coordena', 'coordenador', 'coordenadora',
+                'quem faz parte', 'quem trabalha', 'quem e', 'quem sao',
+                'extensao', 'pesquisa', 'nome', 'nomes', 'colega', 'colegas',
+                'aluno', 'alunos', 'docente', 'docentes'
+            ];
+            return keywords.some(k => q.includes(k));
+        }
+
+        function questionNeedsAttendanceDetails(questionText) {
+            const q = normalizeCompare(questionText);
+            const keywords = [
+                'hora', 'horas', 'dia', 'dias', 'frequencia', 'presenca',
+                'ponto', 'chamada', 'entrada', 'saida', 'periodo', 'periodos',
+                'ranking', 'acumulado', 'historico', 'falta', 'faltas',
+                'semana', 'segunda', 'terca', 'quarta', 'quinta', 'sexta',
+                'sabado', 'domingo', 'quem vai', 'quem tem', 'colega', 'equipe',
+                'meta', 'carga'
+            ];
+            return keywords.some(k => q.includes(k));
+        }
+
+        function buildDynamicExtraContext(currentQuestion = '') {
             const blocks = [];
+            const needsTeam = questionNeedsTeamDirectory(currentQuestion);
+            const needsAttendance = questionNeedsAttendanceDetails(currentQuestion);
 
             if (appState.knowledge.length > 0) {
                 blocks.push(
@@ -3195,141 +3224,103 @@
                 );
             }
 
-            const groups = getCategorizedMembers();
-            const directoryLines = [
-                "=== EQUIPE ATUAL DO HOLOC ===",
-                `Coordenação e Professores: ${groups.professores.length > 0 ? groups.professores.join(', ') : 'Prof. Cairo Cezar Braga de Sousa, Profa. Cristiane Rego Oliveira'}`
-            ];
-            if (groups.extensao.length > 0) directoryLines.push(`Integrantes de Extensão: ${groups.extensao.join(', ')}`);
-            if (groups.pesquisa.length > 0) directoryLines.push(`Integrantes de Pesquisa: ${groups.pesquisa.join(', ')}`);
-            if (groups.outros.length > 0) directoryLines.push(`Integrantes da Equipe: ${groups.outros.join(', ')}`);
-
-            directoryLines.push(
-                "\n[DIRETRIZ DE COMUNICAÇÃO]\n" +
-                "- Apresente os nomes e frentes de atuação de forma natural, direta e institucional.\n" +
-                "- NUNCA use tabelas em Markdown (com barras | ou linhas |---|). Prefira parágrafos curtos ou listas simples com marcador (•) e negrito.\n" +
-                "- NUNCA escreva expressões técnicas ou internas como 'sincronizados do sistema de ponto', 'sistema de ponto', 'banco de dados' ou 'lista dinâmica de presença' ao responder.\n" +
-                "- Liste apenas os nomes fornecidos acima, sem adicionar notas técnicas."
-            );
-
-            blocks.push(directoryLines.join('\n'));
-
-            const timeline = buildPeriodsTimeline();
-            if (timeline.length > 0) {
-                const activePeriod = timeline[timeline.length - 1];
-                const periodLines = [
-                    "=== PERÍODOS E CALENDÁRIO DE ATIVIDADES DO HOLOC ===",
-                    `Período vigente atual: ${activePeriod.nome} (iniciado em ${activePeriod.startBR})`,
-                    "Histórico completo de períodos do HOLOC:"
+            if (needsTeam) {
+                const groups = getCategorizedMembers();
+                const directoryLines = [
+                    "=== EQUIPE ATUAL DO HOLOC ===",
+                    `Coordenação e Professores: ${groups.professores.length > 0 ? groups.professores.join(', ') : 'Prof. Cairo Cezar Braga de Sousa, Profa. Cristiane Rego Oliveira'}`
                 ];
-                timeline.forEach((p, idx) => {
-                    periodLines.push(
-                        `${idx + 1}. ${p.nome}${p.isCurrent ? ' [PERÍODO ATUAL]' : ''}: Início em ${p.startBR} | Encerramento: ${p.endBR}`
-                    );
-                });
-                blocks.push(periodLines.join('\n'));
+                if (groups.extensao.length > 0) directoryLines.push(`Integrantes de Extensão: ${groups.extensao.join(', ')}`);
+                if (groups.pesquisa.length > 0) directoryLines.push(`Integrantes de Pesquisa: ${groups.pesquisa.join(', ')}`);
+                if (groups.outros.length > 0) directoryLines.push(`Integrantes da Equipe: ${groups.outros.join(', ')}`);
+                blocks.push(directoryLines.join('\n'));
             }
 
+            blocks.push(
+                "[DIRETRIZ DE FORMATAÇÃO]\n" +
+                "- Responda de forma natural, objetiva e sem usar tabelas em Markdown (com barras |). Prefira parágrafos curtos ou listas simples com marcador (•)."
+            );
+
             if (currentMode === 'visitante') {
-                blocks.push(
-                    "=== REGRAS DE PRIVACIDADE (MODO VISITANTE) ===\n" +
-                    "1. Informe apenas os nomes dos professores, coordenadores e integrantes e a frente em que atuam (Extensão ou Pesquisa), além das informações institucionais dos projetos e períodos gerais do HOLOC.\n" +
-                    "2. Nunca informe, confirme ou estime dias em que qualquer pessoa vai ao HOLOC, horários, carga horária acumulada, escalas ou informações pessoais.\n" +
-                    "3. Se perguntarem dias em que alguém vai, horas acumuladas ou informações pessoais de qualquer integrante, responda apenas de forma educada que essas informações são secretas e restritas ao acesso interno da equipe."
-                );
+                if (needsAttendance) {
+                    blocks.push(
+                        "=== PRIVACIDADE (MODO VISITANTE) ===\n" +
+                        "Nunca informe dias em que qualquer pessoa vai ao HOLOC, horários ou carga horária acumulada. Responda educadamente que essas informações são restritas à equipe."
+                    );
+                }
             } else if (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId]) {
                 const memberName = appState.profiles[activeProfileId].name;
                 const category = getUserCurrentCategory(memberName);
-                const hasPeriods = pontoPeriodos.length > 0;
-                const activePeriodObj = hasPeriods ? pontoPeriodos[pontoPeriodos.length - 1] : null;
-
-                const currentLogs = hasPeriods ? filterRecordsByPeriod(pontoRegistros, 'atual') : pontoRegistros;
-                const statsCurrent = calculateUserAttendance(memberName, currentLogs);
-                const statsAllTime = calculateUserAttendance(memberName, pontoRegistros);
 
                 let attendanceText =
-                    `=== DADOS INDIVIDUAIS DO INTEGRANTE AUTENTICADO (PADRÃO) ===\n` +
-                    `Integrante: ${memberName}\n` +
-                    `Frente de atuação: ${category}\n`;
+                    `=== CONTEXTO DO INTEGRANTE AUTENTICADO ===\n` +
+                    `Integrante: ${memberName} (${category})\n`;
 
-                if (hasPeriods) {
-                    attendanceText +=
-                        `Período Atual (${activePeriodObj.nome}, desde ${formatISODateToBR(activePeriodObj.dataInicioISO)}): ${statsCurrent.formattedTotalHours} em ${statsCurrent.totalDays} dia(s)\n` +
-                        `Acumulado Geral (todos os períodos): ${statsAllTime.formattedTotalHours} em ${statsAllTime.totalDays} dia(s)\n`;
-
-                    if (timeline.length > 1) {
-                        attendanceText += `Resumo individual por período:\n` +
-                            timeline.map(p => {
-                                const pLogs = filterRecordsByPeriod(pontoRegistros, p.id);
-                                const pStats = calculateUserAttendance(memberName, pLogs);
-                                return `- ${p.nome} (${p.startBR} a ${p.endBR}): ${pStats.formattedTotalHours} em ${pStats.totalDays} dia(s)`;
-                            }).join('\n') + '\n';
+                if (needsAttendance) {
+                    const timeline = buildPeriodsTimeline();
+                    if (timeline.length > 0) {
+                        const activePeriod = timeline[timeline.length - 1];
+                        attendanceText += `Período vigente atual: ${activePeriod.nome} (iniciado em ${activePeriod.startBR})\n`;
+                        timeline.forEach((p, idx) => {
+                            attendanceText += `${idx + 1}. ${p.nome}${p.isCurrent ? ' [ATUAL]' : ''}: ${p.startBR} até ${p.endBR}\n`;
+                        });
                     }
-                } else {
-                    attendanceText +=
-                        `Total de dias comparecidos: ${statsAllTime.totalDays} dia(s)\n` +
-                        `Carga horária total acumulada: ${statsAllTime.formattedTotalHours}\n`;
-                }
 
-                if (statsCurrent.openShifts > 0) {
-                    attendanceText += `Observação: Há ${statsCurrent.openShifts} registro(s) de entrada sem saída finalizada ainda no período atual (${statsCurrent.openShiftDates.join(', ')}).\n`;
-                }
+                    const hasPeriods = pontoPeriodos.length > 0;
+                    const activePeriodObj = hasPeriods ? pontoPeriodos[pontoPeriodos.length - 1] : null;
+                    const currentLogs = hasPeriods ? filterRecordsByPeriod(pontoRegistros, 'atual') : pontoRegistros;
+                    const statsCurrent = calculateUserAttendance(memberName, currentLogs);
+                    const statsAllTime = calculateUserAttendance(memberName, pontoRegistros);
 
-                if (statsCurrent.daysList.length === 0) {
-                    attendanceText += `Detalhamento por dia (${hasPeriods ? 'Período Atual' : 'Geral'}): Nenhum registro encontrado para ${memberName} até o momento.\n`;
-                } else {
-                    attendanceText += `Detalhamento por dia (${hasPeriods ? 'Período Atual' : 'Geral'}):\n` +
-                        statsCurrent.daysList.map(d =>
-                            `- Dia ${d.date} (Total no dia: ${formatMinutesToHours(d.dayMinutes)}): ${d.shifts.join(' | ')}`
-                        ).join('\n') + '\n';
-                }
+                    if (hasPeriods) {
+                        attendanceText +=
+                            `Período Atual (${activePeriodObj.nome}): ${statsCurrent.formattedTotalHours} em ${statsCurrent.totalDays} dia(s)\n` +
+                            `Acumulado Geral: ${statsAllTime.formattedTotalHours} em ${statsAllTime.totalDays} dia(s)\n`;
+                    } else {
+                        attendanceText +=
+                            `Total acumulado: ${statsAllTime.formattedTotalHours} em ${statsAllTime.totalDays} dia(s)\n`;
+                    }
 
-                if (hasPeriods && statsAllTime.daysList.length > statsCurrent.daysList.length) {
-                    const pastLogs = pontoRegistros.filter(r => isRecordBeforePeriod(r, activePeriodObj));
-                    const statsPast = calculateUserAttendance(memberName, pastLogs);
-                    if (statsPast.daysList.length > 0) {
-                        attendanceText += `Histórico de dias em períodos anteriores:\n` +
-                            statsPast.daysList.map(d =>
-                                `- Dia ${d.date} (Total no dia: ${formatMinutesToHours(d.dayMinutes)}): ${d.shifts.join(' | ')}`
+                    if (statsCurrent.openShifts > 0) {
+                        attendanceText += `Aviso: Há ${statsCurrent.openShifts} entrada(s) sem saída finalizada (${statsCurrent.openShiftDates.join(', ')}).\n`;
+                    }
+
+                    if (statsCurrent.daysList.length > 0) {
+                        attendanceText += `Detalhamento por dia (${hasPeriods ? 'Período Atual' : 'Geral'}):\n` +
+                            statsCurrent.daysList.map(d =>
+                                `- ${d.date} (${formatMinutesToHours(d.dayMinutes)}): ${d.shifts.join(' | ')}`
                             ).join('\n') + '\n';
                     }
-                }
 
-                const allNamesMap = new Map();
-                pontoMembers.forEach(m => allNamesMap.set(normalizeCompare(m.name), m.name));
-                pontoRegistros.forEach(r => {
-                    const norm = normalizeCompare(r.nome);
-                    if (norm && !allNamesMap.has(norm)) allNamesMap.set(norm, r.nome);
-                });
+                    const allNamesMap = new Map();
+                    pontoMembers.forEach(m => allNamesMap.set(normalizeCompare(m.name), m.name));
+                    pontoRegistros.forEach(r => {
+                        const norm = normalizeCompare(r.nome);
+                        if (norm && !allNamesMap.has(norm)) allNamesMap.set(norm, r.nome);
+                    });
 
-                const teamStatsList = Array.from(allNamesMap.values())
-                    .map(name => ({
-                        name,
-                        category: getUserCurrentCategory(name),
-                        currentStats: calculateUserAttendance(name, currentLogs),
-                        allTimeStats: calculateUserAttendance(name, pontoRegistros)
-                    }))
-                    .sort((a, b) => b.currentStats.totalMinutes - a.currentStats.totalMinutes);
+                    const teamStatsList = Array.from(allNamesMap.values())
+                        .map(name => ({
+                            name,
+                            category: getUserCurrentCategory(name),
+                            currentStats: calculateUserAttendance(name, currentLogs),
+                            allTimeStats: calculateUserAttendance(name, pontoRegistros)
+                        }))
+                        .sort((a, b) => b.currentStats.totalMinutes - a.currentStats.totalMinutes);
 
-                if (teamStatsList.length > 0) {
+                    if (teamStatsList.length > 0) {
+                        attendanceText +=
+                            `\n=== DADOS DA EQUIPE (USAR APENAS SE PERGUNTAREM SOBRE COLEGAS/RANKING) ===\n` +
+                            teamStatsList.map((item, idx) =>
+                                `${idx + 1}. ${item.name} (${item.category}): Atual = ${item.currentStats.formattedTotalHours} (${item.currentStats.totalDays}d) | Geral = ${item.allTimeStats.formattedTotalHours} (${item.allTimeStats.totalDays}d) | Dias: ${getTopWeekdaysSummary(item.allTimeStats.daysList)}`
+                            ).join('\n') + '\n';
+                    }
+
                     attendanceText +=
-                        `\n=== DADOS GERAIS DA EQUIPE HOLOC (USAR SOMENTE SE O USUÁRIO PERGUNTAR SOBRE OUTRAS PESSOAS OU RANKING) ===\n` +
-                        teamStatsList.map((item, idx) => {
-                            if (hasPeriods) {
-                                return `${idx + 1}. ${item.name} (${item.category}): Período atual = ${item.currentStats.formattedTotalHours} (${item.currentStats.totalDays} dia(s)) | Acumulado geral = ${item.allTimeStats.formattedTotalHours} (${item.allTimeStats.totalDays} dia(s)) | Frequência: ${getTopWeekdaysSummary(item.allTimeStats.daysList)}`;
-                            }
-                            return `${idx + 1}. ${item.name} (${item.category}): ${item.allTimeStats.formattedTotalHours} em ${item.allTimeStats.totalDays} dia(s) | Frequência: ${getTopWeekdaysSummary(item.allTimeStats.daysList)}`;
-                        }).join('\n') + '\n';
+                        `\n[REGRAS DE FREQUÊNCIA]\n` +
+                        `- Responda apenas com os dados de ${memberName}, salvo se perguntar explicitamente sobre outra pessoa ou ranking.\n` +
+                        `- Se perguntar "quais dias eu costumo ir?", cite primeiro os dias da semana mais frequentes e o total de horas.`;
                 }
-
-                attendanceText +=
-                    `\n[REGRAS DE RESPOSTA INTERNA (MODO EQUIPE)]\n` +
-                    `- NUNCA use tabelas em Markdown (com barras | ou linhas |---|). Use apenas frases curtas e listas simples com marcador (•) e negrito.\n` +
-                    `- POR PADRÃO, responda EXCLUSIVAMENTE com os dados de ${memberName}. NÃO cite horas, ranking ou dias de outros colegas a menos que ${memberName} pergunte explicitamente sobre outra pessoa ou sobre o ranking/equipe.\n` +
-                    `- Se ${memberName} perguntar explicitamente sobre horas, dias de frequência ou ranking de outros integrantes (ex.: "quem tem mais horas?", "quais dias fulano vai?"), consulte a lista geral da equipe acima e responda normalmente.\n` +
-                    `- Se houver períodos cadastrados e ${memberName} perguntar sobre suas horas sem especificar o período, informe primeiro as horas do Período Atual e mencione logo em seguida o Acumulado Geral.\n` +
-                    `- Se ${memberName} perguntar quando começou o período atual ou quando terminou o anterior, use as datas exatas da seção PERÍODOS E CALENDÁRIO DE ATIVIDADES DO HOLOC.\n` +
-                    `- Se ${memberName} perguntar "quais dias eu costumo ir?" ou sobre sua frequência geral, responda PRIMEIRO de forma direta quais dias da semana são mais recorrentes e o total de horas. Só liste todas as datas detalhadas se a pessoa pedir o histórico completo.`;
 
                 blocks.push(attendanceText);
             }
@@ -4838,10 +4829,11 @@
             if (appState.logs.length > 300) appState.logs.shift();
             appendLogToFirebase(logEntry);
 
-            const historyToSend = currentMessages.slice(-8);
+            // Envia apenas as últimas 4 mensagens para economizar tokens por minuto
+            const historyToSend = currentMessages.slice(-4);
             currentMessages.push({ role: 'user', content: text });
 
-            // Verifica se a pergunta pode ser respondida pelo FAQ instantâneo (sem gastar tokens da Groq)
+            // FAQ instantâneo (0 tokens gastos na Groq)
             const instantReply = tryInstantFaqResponse(text);
             if (instantReply) {
                 appendMessageDOM('assistant', instantReply, { questionText: text, isInstantFaq: true });
@@ -4866,15 +4858,20 @@
             messagesContainer.appendChild(loadingRow);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-            if (currentMode === 'equipe') {
+            const needsAttendance = questionNeedsAttendanceDetails(text);
+            const needsTeam = questionNeedsTeamDirectory(text);
+
+            if (currentMode === 'equipe' && needsAttendance) {
                 await Promise.all([fetchPontoMembers(), fetchPontoRegistros(), fetchPontoPeriodos()]);
                 refreshTeamSidebarStats();
             } else {
                 pontoRegistros = [];
-                await Promise.all([fetchPontoMembers(), fetchPontoPeriodos()]);
+                if (needsTeam && pontoMembers.length === 0) {
+                    await fetchPontoMembers();
+                }
             }
 
-            const extraContext = buildDynamicExtraContext();
+            const extraContext = buildDynamicExtraContext(text);
             const pinHashToSend = currentMode === 'equipe'
                 ? (activeProfilePinHash || sessionStorage.getItem(SESSION_PIN_KEY) || '')
                 : '';
