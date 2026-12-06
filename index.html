@@ -759,6 +759,7 @@
             height: 17px;
             accent-color: var(--accent-secondary);
             cursor: pointer;
+            flex-shrink: 0;
         }
         .vis-badge {
             display: inline-flex;
@@ -780,6 +781,11 @@
             background-color: rgba(34, 197, 94, 0.14);
             color: var(--success);
             border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+        .vis-badge.ondemand {
+            background-color: rgba(56, 189, 248, 0.14);
+            color: var(--pesq-color);
+            border: 1px solid rgba(56, 189, 248, 0.4);
         }
         .error-text {
             color: #f87171;
@@ -2045,21 +2051,34 @@
             <!-- ABA 2: BASE DE CONHECIMENTO DINÂMICA -->
             <div class="org-section" id="orgTab-conhecimento">
                 <div class="card-panel">
-                    <h3>Adicionar Informações Extras, Editais ou Comunicados</h3>
-                    <p style="font-size:0.85rem; color:var(--text-secondary);">Cole aqui avisos novos ou datas de eventos do HOLOC. Itens marcados como secretos ficam fechados para leitura pública no Firebase e são acessados apenas pela Equipe HOLOC autenticada.</p>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <h3 id="knowFormHeading">Adicionar Informações Extras, Editais ou Grades</h3>
+                        <button type="button" class="secondary-btn" id="knowCancelEditBtn" style="display:none;" onclick="cancelEditKnowledgeBlock()">Cancelar Edição</button>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Cadastre documentos, grades curriculares ou avisos do HOLOC. Por padrão, cada documento é enviado para a IA <b>somente quando a pergunta citar o assunto ou palavras-chave</b>, evitando gasto desnecessário de cota.</p>
+                    <input type="hidden" id="knowEditIndexInput" value="-1">
+                    <input type="hidden" id="knowEditScopeInput" value="">
                     <div class="form-group">
                         <label>Título do Assunto / Documento</label>
-                        <input type="text" id="knowTitleInput" placeholder="Ex: Edital 2026.2 ou Cronograma EnvelheSER">
+                        <input type="text" id="knowTitleInput" placeholder="Ex: Estrutura Curricular - Bacharelado em Hotelaria (UFMA)">
+                    </div>
+                    <div class="form-group">
+                        <label>Palavras-chave de ativação (separadas por vírgula — recomendado para documentos longos)</label>
+                        <input type="text" id="knowKeywordsInput" placeholder="Ex: hotelaria, grade, matriz, disciplina, estagio, optativa, credito, tcc">
                     </div>
                     <div class="form-group">
                         <label>Conteúdo / Texto Completo</label>
-                        <textarea id="knowContentInput" rows="5" placeholder="Cole aqui as informações completas..."></textarea>
+                        <textarea id="knowContentInput" rows="6" placeholder="Cole aqui as informações completas..."></textarea>
                     </div>
+                    <label class="visibility-check-row" for="knowAlwaysActiveCheckbox">
+                        <input type="checkbox" id="knowAlwaysActiveCheckbox">
+                        <span>⚡ <b>Manter sempre ativo na memória</b> (marque apenas para avisos curtos de 1 a 3 linhas; desmarcado = ativa sob demanda)</span>
+                    </label>
                     <label class="visibility-check-row" for="knowSecretCheckbox">
                         <input type="checkbox" id="knowSecretCheckbox">
                         <span>🔒 <b>Restringir acesso apenas à Equipe HOLOC</b> (Secreto — invisível para visitantes)</span>
                     </label>
-                    <button class="primary-btn" onclick="addKnowledgeBlock()">Salvar na Memória da IA</button>
+                    <button class="primary-btn" id="knowSaveBtn" onclick="addKnowledgeBlock()">Salvar na Memória da IA</button>
                 </div>
 
                 <div class="card-panel">
@@ -3212,15 +3231,60 @@
             return keywords.some(k => q.includes(k));
         }
 
+        function shouldIncludeKnowledgeItem(item, searchContextText) {
+            if (!item || !item.content) return false;
+            if (item.alwaysActive === true) return true;
+
+            const normalizedContext = normalizeCompare(searchContextText);
+            if (!normalizedContext) return false;
+
+            const stopWords = new Set([
+                'para', 'pelo', 'pela', 'pelos', 'pelas', 'com', 'sem', 'sob',
+                'sobre', 'entre', 'apos', 'desde', 'contra', 'como', 'mais',
+                'menos', 'muito', 'essa', 'esse', 'esta', 'este', 'isso', 'isto',
+                'qual', 'quais', 'onde', 'quando', 'quem', 'ufma', 'holoc'
+            ]);
+
+            const terms = [];
+
+            if (item.keywords) {
+                String(item.keywords)
+                    .split(/[,;]+/)
+                    .map(k => normalizeCompare(k))
+                    .filter(k => k.length >= 3)
+                    .forEach(k => terms.push(k));
+            }
+
+            if (item.title) {
+                normalizeCompare(item.title)
+                    .replace(/[^a-z0-9\s]/g, ' ')
+                    .split(/\s+/)
+                    .filter(w => w.length >= 4 && !stopWords.has(w))
+                    .forEach(w => terms.push(w));
+            }
+
+            if (terms.length === 0) return true;
+            return terms.some(term => normalizedContext.includes(term));
+        }
+
         function buildDynamicExtraContext(currentQuestion = '') {
             const blocks = [];
             const needsTeam = questionNeedsTeamDirectory(currentQuestion);
             const needsAttendance = questionNeedsAttendanceDetails(currentQuestion);
 
-            if (appState.knowledge.length > 0) {
+            // Considera a pergunta atual e a pergunta anterior da conversa para manter contexto em continuações
+            const userMsgs = currentMessages.filter(m => m.role === 'user');
+            const prevUserMsg = userMsgs.length >= 2 ? userMsgs[userMsgs.length - 2].content : '';
+            const searchContextText = `${currentQuestion} ${prevUserMsg}`.trim();
+
+            const matchingKnowledge = appState.knowledge.filter(k =>
+                shouldIncludeKnowledgeItem(k, searchContextText)
+            );
+
+            if (matchingKnowledge.length > 0) {
                 blocks.push(
                     "=== INFORMAÇÕES INSTITUCIONAIS ADICIONAIS DO HOLOC ===\n" +
-                    appState.knowledge.map(k => `[${k.title}]\n${k.content}`).join('\n\n')
+                    matchingKnowledge.map(k => `[${k.title}]\n${k.content}`).join('\n\n')
                 );
             }
 
@@ -3519,7 +3583,7 @@
                 const remTpm = stats.remainingTokensMin !== undefined && stats.remainingTokensMin !== null
                     ? Number(stats.remainingTokensMin).toLocaleString('pt-BR')
                     : '--';
-                const lastModel = stats.lastModel || 'llama-3.1-8b-instant';
+                const lastModel = stats.lastModel || 'llama-3.3-70b-versatile';
 
                 const pct = Math.min(100, (tokensToday / GROQ_FREE_TPD_LIMIT) * 100);
                 const pctFormatted = pct.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -4207,6 +4271,7 @@
                 document.getElementById('welcomeOverlay').style.display = 'none';
                 document.getElementById('orgOverlay').style.display = 'flex';
                 document.getElementById('pinResetBanner').style.display = 'none';
+                cancelEditKnowledgeBlock();
                 await fetchSecretKnowledgeForOrg();
                 renderOrgPanel();
             } catch (e) {
@@ -4221,6 +4286,7 @@
         function closeOrgPanel() {
             orgSecretKnowledge = [];
             lastGeneratedResetPin = '';
+            cancelEditKnowledgeBlock();
             document.getElementById('orgOverlay').style.display = 'none';
             if (!activeProfileId && currentMode === 'visitante') {
                 const hasMessages = document.getElementById('chatMessages').children.length > 0;
@@ -4313,37 +4379,59 @@
             if (totalKnowledgeCount === 0) {
                 knowEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhum documento ou aviso extra cadastrado ainda.</p>`;
             } else {
-                const secretHtml = orgSecretKnowledge.map((item, idx) => `
-                    <div class="list-row" style="border-color: rgba(255, 145, 0, 0.35);">
-                        <div class="list-row-info">
-                            <div>
-                                <strong>${escapeHtml(item.title)}</strong>
-                                <span class="vis-badge secreto">🔒 Secreto (Só Equipe)</span>
+                const secretHtml = orgSecretKnowledge.map((item, idx) => {
+                    const modeBadge = item.alwaysActive
+                        ? `<span class="vis-badge secreto">⚡ Sempre ativo</span>`
+                        : `<span class="vis-badge ondemand">🎯 Sob demanda</span>`;
+                    const kwLine = item.keywords
+                        ? `<small style="color:#7dd3fc;">Palavras-chave: ${escapeHtml(item.keywords)}</small>`
+                        : '';
+                    return `
+                        <div class="list-row" style="border-color: rgba(255, 145, 0, 0.35);">
+                            <div class="list-row-info">
+                                <div>
+                                    <strong>${escapeHtml(item.title)}</strong>
+                                    <span class="vis-badge secreto">🔒 Secreto (Só Equipe)</span>
+                                    ${modeBadge}
+                                </div>
+                                ${kwLine}
+                                <small style="color:var(--text-secondary);">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
                             </div>
-                            <small style="color:var(--text-secondary);">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
+                            <div class="list-row-actions">
+                                <button class="secondary-btn" onclick="editKnowledgeBlock('secreto', ${idx})">✏️ Editar</button>
+                                <button class="public-btn" title="Liberar este conteúdo também para visitantes" onclick="toggleKnowledgePrivacy('secreto', ${idx})">🌐 Tornar Público</button>
+                                <button class="danger-btn" onclick="deleteSecretKnowledgeBlock(${idx})">Remover</button>
+                            </div>
                         </div>
-                        <div class="list-row-actions">
-                            <button class="public-btn" title="Liberar este conteúdo também para visitantes" onclick="toggleKnowledgePrivacy('secreto', ${idx})">🌐 Tornar Público</button>
-                            <button class="danger-btn" onclick="deleteSecretKnowledgeBlock(${idx})">Remover</button>
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
 
-                const publicHtml = appState.knowledge.map((item, idx) => `
-                    <div class="list-row">
-                        <div class="list-row-info">
-                            <div>
-                                <strong>${escapeHtml(item.title)}</strong>
-                                <span class="vis-badge publico">🌐 Público</span>
+                const publicHtml = appState.knowledge.map((item, idx) => {
+                    const modeBadge = item.alwaysActive
+                        ? `<span class="vis-badge secreto">⚡ Sempre ativo</span>`
+                        : `<span class="vis-badge ondemand">🎯 Sob demanda</span>`;
+                    const kwLine = item.keywords
+                        ? `<small style="color:#7dd3fc;">Palavras-chave: ${escapeHtml(item.keywords)}</small>`
+                        : '';
+                    return `
+                        <div class="list-row">
+                            <div class="list-row-info">
+                                <div>
+                                    <strong>${escapeHtml(item.title)}</strong>
+                                    <span class="vis-badge publico">🌐 Público</span>
+                                    ${modeBadge}
+                                </div>
+                                ${kwLine}
+                                <small style="color:var(--text-secondary);">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
                             </div>
-                            <small style="color:var(--text-secondary);">${escapeHtml(item.content.slice(0, 110))}${item.content.length > 110 ? '...' : ''}</small>
+                            <div class="list-row-actions">
+                                <button class="secondary-btn" onclick="editKnowledgeBlock('publico', ${idx})">✏️ Editar</button>
+                                <button class="secret-btn" title="Restringir este conteúdo apenas para a Equipe HOLOC" onclick="toggleKnowledgePrivacy('publico', ${idx})">🔒 Deixar Secreto</button>
+                                <button class="danger-btn" onclick="deleteKnowledgeBlock(${idx})">Remover</button>
+                            </div>
                         </div>
-                        <div class="list-row-actions">
-                            <button class="secret-btn" title="Restringir este conteúdo apenas para a Equipe HOLOC" onclick="toggleKnowledgePrivacy('publico', ${idx})">🔒 Deixar Secreto</button>
-                            <button class="danger-btn" onclick="deleteKnowledgeBlock(${idx})">Remover</button>
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
 
                 knowEl.innerHTML = secretHtml + publicHtml;
             }
@@ -4438,32 +4526,92 @@
             renderOrgPanel();
         }
 
+        function editKnowledgeBlock(scope, index) {
+            const list = scope === 'secreto' ? orgSecretKnowledge : appState.knowledge;
+            const item = list[index];
+            if (!item) return;
+
+            document.getElementById('knowEditScopeInput').value = scope;
+            document.getElementById('knowEditIndexInput').value = String(index);
+            document.getElementById('knowTitleInput').value = item.title || '';
+            document.getElementById('knowKeywordsInput').value = item.keywords || '';
+            document.getElementById('knowContentInput').value = item.content || '';
+            document.getElementById('knowAlwaysActiveCheckbox').checked = Boolean(item.alwaysActive);
+            document.getElementById('knowSecretCheckbox').checked = (scope === 'secreto');
+
+            document.getElementById('knowFormHeading').textContent = '✏️ Editando Conteúdo da Base de Conhecimento';
+            document.getElementById('knowSaveBtn').textContent = '💾 Atualizar Conteúdo';
+            document.getElementById('knowCancelEditBtn').style.display = 'inline-flex';
+            document.getElementById('knowTitleInput').focus();
+        }
+
+        function cancelEditKnowledgeBlock() {
+            const scopeEl = document.getElementById('knowEditScopeInput');
+            if (!scopeEl) return;
+            scopeEl.value = '';
+            document.getElementById('knowEditIndexInput').value = '-1';
+            document.getElementById('knowTitleInput').value = '';
+            document.getElementById('knowKeywordsInput').value = '';
+            document.getElementById('knowContentInput').value = '';
+            document.getElementById('knowAlwaysActiveCheckbox').checked = false;
+            document.getElementById('knowSecretCheckbox').checked = false;
+            document.getElementById('knowFormHeading').textContent = 'Adicionar Informações Extras, Editais ou Grades';
+            document.getElementById('knowSaveBtn').textContent = 'Salvar na Memória da IA';
+            document.getElementById('knowCancelEditBtn').style.display = 'none';
+        }
+
         async function addKnowledgeBlock() {
             const title = document.getElementById('knowTitleInput').value.trim();
+            const keywords = document.getElementById('knowKeywordsInput').value.trim();
             const content = document.getElementById('knowContentInput').value.trim();
+            const alwaysActive = Boolean(document.getElementById('knowAlwaysActiveCheckbox')?.checked);
             const isSecret = Boolean(document.getElementById('knowSecretCheckbox')?.checked);
             if (!title || !content) return;
 
-            const newItem = { title, content, createdAt: Date.now() };
+            const editScope = document.getElementById('knowEditScopeInput').value;
+            const editIndex = parseInt(document.getElementById('knowEditIndexInput').value, 10);
 
-            document.getElementById('knowTitleInput').value = '';
-            document.getElementById('knowContentInput').value = '';
-            if (document.getElementById('knowSecretCheckbox')) {
-                document.getElementById('knowSecretCheckbox').checked = false;
-            }
+            const entryObj = {
+                title,
+                keywords,
+                content,
+                alwaysActive,
+                updatedAt: Date.now()
+            };
 
-            if (isSecret) {
-                orgSecretKnowledge.push(newItem);
-                await saveSecretKnowledge();
+            if ((editScope === 'publico' || editScope === 'secreto') && editIndex >= 0) {
+                const oldList = editScope === 'secreto' ? orgSecretKnowledge : appState.knowledge;
+                const prevItem = oldList[editIndex];
+                entryObj.createdAt = prevItem?.createdAt || Date.now();
+                oldList.splice(editIndex, 1);
+
+                if (isSecret) {
+                    orgSecretKnowledge.push(entryObj);
+                } else {
+                    appState.knowledge.push(entryObj);
+                }
+
+                await Promise.all([
+                    saveAdminNode('knowledge', appState.knowledge),
+                    saveSecretKnowledge()
+                ]);
             } else {
-                appState.knowledge.push(newItem);
-                await saveAdminNode('knowledge', appState.knowledge);
+                entryObj.createdAt = Date.now();
+                if (isSecret) {
+                    orgSecretKnowledge.push(entryObj);
+                    await saveSecretKnowledge();
+                } else {
+                    appState.knowledge.push(entryObj);
+                    await saveAdminNode('knowledge', appState.knowledge);
+                }
             }
 
+            cancelEditKnowledgeBlock();
             renderOrgPanel();
         }
 
         async function toggleKnowledgePrivacy(currentVisibility, index) {
+            cancelEditKnowledgeBlock();
             if (currentVisibility === 'publico') {
                 const item = appState.knowledge[index];
                 if (!item) return;
@@ -4484,12 +4632,14 @@
         }
 
         async function deleteKnowledgeBlock(index) {
+            cancelEditKnowledgeBlock();
             appState.knowledge.splice(index, 1);
             await saveAdminNode('knowledge', appState.knowledge);
             renderOrgPanel();
         }
 
         async function deleteSecretKnowledgeBlock(index) {
+            cancelEditKnowledgeBlock();
             orgSecretKnowledge.splice(index, 1);
             await saveSecretKnowledge();
             renderOrgPanel();
