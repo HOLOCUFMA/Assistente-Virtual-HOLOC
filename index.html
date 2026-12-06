@@ -37,7 +37,6 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        /* Barras de rolagem escuras personalizadas */
         ::-webkit-scrollbar {
             width: 7px;
             height: 7px;
@@ -65,67 +64,46 @@
 
         /* ================= ANIMAÇÕES GLOBAIS ================= */
         @keyframes fadeSlideUp {
-            from {
-                opacity: 0;
-                transform: translateY(18px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-
         @keyframes scaleIn {
-            from {
-                opacity: 0;
-                transform: scale(0.96);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
         }
-
         @keyframes msgPop {
-            from {
-                opacity: 0;
-                transform: translateY(10px) scale(0.98);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
-
         @keyframes floatOrb {
-            0%, 100% {
-                transform: translate(0, 0) scale(1);
-            }
-            50% {
-                transform: translate(24px, -18px) scale(1.08);
-            }
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(24px, -18px) scale(1.08); }
         }
-
         @keyframes pulseDot {
-            0%, 100% {
-                opacity: 1;
-                transform: scale(1);
-            }
-            50% {
-                opacity: 0.45;
-                transform: scale(0.82);
-            }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.82); }
+        }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+            40% { transform: translateY(-5px); opacity: 1; }
         }
 
-        @keyframes typingBounce {
-            0%, 80%, 100% {
-                transform: translateY(0);
-                opacity: 0.4;
-            }
-            40% {
-                transform: translateY(-5px);
-                opacity: 1;
-            }
+        /* ================= ALERTA DE CAPS LOCK ================= */
+        .caps-lock-banner {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #fde047;
+            background-color: rgba(234, 179, 8, 0.14);
+            border: 1px solid rgba(234, 179, 8, 0.45);
+            border-radius: 9px;
+            padding: 6px 11px;
+            animation: fadeSlideUp 0.2s ease both;
+        }
+        .caps-lock-banner.visible {
+            display: inline-flex;
         }
 
         /* ================= TELA INICIAL (ESCOLHA DE PERFIL) ================= */
@@ -268,9 +246,7 @@
             transform: translateY(-6px);
             box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 22px var(--accent-glow);
         }
-        .role-card:hover::before {
-            opacity: 1;
-        }
+        .role-card:hover::before { opacity: 1; }
         .role-icon {
             font-size: 2.6rem;
             background: linear-gradient(135deg, rgba(255, 61, 0, 0.16), rgba(255, 145, 0, 0.16));
@@ -325,11 +301,20 @@
             text-align: center;
             font-size: 0.82rem;
             color: var(--text-secondary);
-            opacity: 0.85;
+            opacity: 0.9;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-width: 760px;
         }
         .welcome-footer strong {
             color: var(--accent-secondary);
             font-weight: 600;
+        }
+        .lgpd-note {
+            font-size: 0.74rem;
+            color: #8b8b96;
+            line-height: 1.4;
         }
 
         /* ================= BOTÃO VOLTAR APRIMORADO ================= */
@@ -355,9 +340,7 @@
             transform: translateX(-3px);
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
         }
-        .back-btn:active {
-            transform: scale(0.97);
-        }
+        .back-btn:active { transform: scale(0.97); }
 
         /* ================= CAIXAS DE PERFIL / LOGIN ================= */
         .profile-box {
@@ -491,12 +474,8 @@
             transform: translateY(-2px);
             box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
         }
-        .profile-item.ext-card:hover {
-            border-color: var(--ext-color);
-        }
-        .profile-item.pesq-card:hover {
-            border-color: var(--pesq-color);
-        }
+        .profile-item.ext-card:hover { border-color: var(--ext-color); }
+        .profile-item.pesq-card:hover { border-color: var(--pesq-color); }
         .profile-avatar {
             width: 40px;
             height: 40px;
@@ -537,7 +516,6 @@
             margin-top: 2px;
         }
 
-        /* Lista de nomes disponíveis na coluna central */
         .candidate-item {
             background-color: var(--bg-surface);
             border: 1px solid var(--border-subtle);
@@ -684,9 +662,7 @@
             font-size: 0.9rem;
             flex-shrink: 0;
         }
-        .hint-inline:empty {
-            display: none;
-        }
+        .hint-inline:empty { display: none; }
         .primary-btn {
             background: var(--accent-gradient);
             color: #ffffff;
@@ -704,9 +680,7 @@
             transform: translateY(-1px);
             box-shadow: 0 6px 20px var(--accent-glow);
         }
-        .primary-btn:active {
-            transform: scale(0.98);
-        }
+        .primary-btn:active { transform: scale(0.98); }
         .danger-btn {
             background-color: rgba(239, 68, 68, 0.14);
             color: #f87171;
@@ -717,9 +691,7 @@
             cursor: pointer;
             transition: background-color 0.2s;
         }
-        .danger-btn:hover {
-            background-color: rgba(239, 68, 68, 0.28);
-        }
+        .danger-btn:hover { background-color: rgba(239, 68, 68, 0.28); }
         .secret-btn {
             background-color: rgba(255, 145, 0, 0.14);
             color: var(--accent-secondary);
@@ -757,6 +729,11 @@
             font-size: 0.82rem;
             cursor: pointer;
             transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
         }
         .secondary-btn:hover {
             border-color: var(--accent-secondary);
@@ -776,9 +753,7 @@
             color: #e4e4e7;
             transition: border-color 0.2s;
         }
-        .visibility-check-row:hover {
-            border-color: var(--accent-secondary);
-        }
+        .visibility-check-row:hover { border-color: var(--accent-secondary); }
         .visibility-check-row input[type="checkbox"] {
             width: 17px;
             height: 17px;
@@ -838,7 +813,33 @@
             animation: pulseDot 1.8s infinite;
         }
 
-        /* ================= MEDIDOR DE ESPAÇO DO FIREBASE ================= */
+        /* Banner de PIN redefinido na Organização */
+        .pin-reset-banner {
+            display: none;
+            background-color: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(34, 197, 94, 0.45);
+            border-radius: 12px;
+            padding: 12px 14px;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 0.88rem;
+            color: #dcfce7;
+        }
+        .pin-reset-code {
+            font-family: monospace;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #4ade80;
+            background-color: var(--bg-primary);
+            padding: 3px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+
+        /* ================= MEDIDORES DE ESPAÇO & COTA ================= */
         .storage-box {
             background-color: var(--bg-primary);
             border: 1px solid var(--border-subtle);
@@ -887,6 +888,42 @@
             gap: 8px;
             font-size: 0.82rem;
             color: var(--text-secondary);
+        }
+
+        /* ================= MODAL DE ALTERAR PIN ================= */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 2600;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 420px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+            animation: scaleIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .modal-top h3 {
+            color: var(--accent-secondary);
+            font-size: 1.15rem;
         }
 
         /* ================= PAINEL DE ORGANIZAÇÃO ================= */
@@ -969,9 +1006,7 @@
             gap: 20px;
             animation: fadeSlideUp 0.25s ease both;
         }
-        .org-section.active {
-            display: flex;
-        }
+        .org-section.active { display: flex; }
         .card-panel {
             background-color: var(--bg-surface);
             border: 1px solid var(--border-subtle);
@@ -998,9 +1033,7 @@
             color: var(--text-primary);
             outline: none;
         }
-        .inline-add input:focus {
-            border-color: var(--accent-primary);
-        }
+        .inline-add input:focus { border-color: var(--accent-primary); }
         .list-row {
             display: flex;
             justify-content: space-between;
@@ -1012,9 +1045,7 @@
             gap: 12px;
             transition: border-color 0.2s;
         }
-        .list-row:hover {
-            border-color: var(--border-subtle);
-        }
+        .list-row:hover { border-color: var(--border-subtle); }
         .list-row-info {
             display: flex;
             flex-direction: column;
@@ -1028,9 +1059,7 @@
             justify-content: flex-end;
         }
 
-        .logs-table-wrap {
-            overflow-x: auto;
-        }
+        .logs-table-wrap { overflow-x: auto; }
         table {
             width: 100%;
             border-collapse: collapse;
@@ -1061,7 +1090,7 @@
             padding: 18px 14px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 11px;
             border-right: 1px solid var(--border-subtle);
         }
         .brand-wrap {
@@ -1126,6 +1155,11 @@
             border-radius: 12px;
             padding: 10px 12px;
             display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .user-card-top {
+            display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
@@ -1162,6 +1196,25 @@
             border-color: var(--accent-primary);
             color: var(--accent-secondary);
         }
+        .change-pin-sidebar-btn {
+            display: none;
+            width: 100%;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .change-pin-sidebar-btn:hover {
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
+            background-color: var(--bg-hover);
+        }
 
         /* Resumo rápido individual na barra lateral (Modo Equipe) */
         .ponto-mini-card {
@@ -1171,7 +1224,7 @@
             border-radius: 12px;
             padding: 10px 12px;
             flex-direction: column;
-            gap: 6px;
+            gap: 7px;
             animation: fadeSlideUp 0.3s ease both;
         }
         .ponto-mini-top {
@@ -1197,18 +1250,14 @@
             padding: 0 2px;
             flex-shrink: 0;
         }
-        .ponto-mini-refresh:hover {
-            color: var(--accent-secondary);
-        }
+        .ponto-mini-refresh:hover { color: var(--accent-secondary); }
         .ponto-mini-stats {
             display: flex;
             justify-content: space-between;
             font-size: 0.82rem;
             color: var(--text-primary);
         }
-        .ponto-mini-stats b {
-            color: var(--accent-secondary);
-        }
+        .ponto-mini-stats b { color: var(--accent-secondary); }
         .ponto-mini-sub {
             display: none;
             font-size: 0.72rem;
@@ -1216,8 +1265,27 @@
             border-top: 1px solid rgba(255, 255, 255, 0.06);
             padding-top: 5px;
         }
-        .ponto-mini-sub b {
-            color: var(--text-primary);
+        .ponto-mini-sub b { color: var(--text-primary); }
+
+        .open-ponto-btn {
+            display: none;
+            width: 100%;
+            margin-top: 2px;
+            background-color: rgba(34, 197, 94, 0.14);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.42);
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 0.79rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+        .open-ponto-btn:hover {
+            background-color: rgba(34, 197, 94, 0.24);
+            border-color: var(--success);
+            transform: translateY(-1px);
         }
 
         .new-chat-btn {
@@ -1244,7 +1312,7 @@
             flex-direction: column;
             gap: 6px;
             overflow-y: auto;
-            margin-top: 6px;
+            margin-top: 4px;
         }
         .section-label {
             font-size: 0.75rem;
@@ -1289,9 +1357,7 @@
             font-size: 1rem;
             padding: 0 4px;
         }
-        .delete-chat-btn:hover {
-            color: #f87171;
-        }
+        .delete-chat-btn:hover { color: #f87171; }
 
         .sidebar-footer {
             margin-top: auto;
@@ -1442,9 +1508,7 @@
             align-items: flex-start;
             animation: msgPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .msg-row.user {
-            flex-direction: row-reverse;
-        }
+        .msg-row.user { flex-direction: row-reverse; }
         .avatar {
             width: 34px;
             height: 34px;
@@ -1513,7 +1577,6 @@
             background-color: var(--bg-surface);
         }
 
-        /* Sugestões rápidas clicáveis */
         .quick-suggestions {
             display: flex;
             flex-wrap: wrap;
@@ -1555,18 +1618,50 @@
         .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
         .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
 
+        /* ================= ÁREA DE DIGITAÇÃO COM LIMITE E EXPANSÃO ================= */
         .input-wrapper {
-            padding: 12px 12% calc(18px + env(safe-area-inset-bottom, 0px));
+            padding: 10px 12% calc(18px + env(safe-area-inset-bottom, 0px));
             flex-shrink: 0;
             background-color: transparent;
-        }
-        .input-box {
             display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .input-status-row {
+            display: flex;
+            justify-content: space-between;
             align-items: center;
+            min-height: 0;
+            padding: 0 8px;
+        }
+        .char-counter-badge {
+            display: none;
+            margin-left: auto;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
             background-color: var(--bg-surface);
             border: 1px solid var(--border-subtle);
-            border-radius: 28px;
-            padding: 6px 8px 6px 16px;
+            color: var(--text-secondary);
+        }
+        .char-counter-badge.visible { display: inline-block; }
+        .char-counter-badge.warn {
+            color: #fbbf24;
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+        .char-counter-badge.limit {
+            color: #f87171;
+            border-color: rgba(248, 113, 113, 0.55);
+        }
+
+        .input-box {
+            display: flex;
+            align-items: flex-end;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 24px;
+            padding: 8px 8px 8px 16px;
             gap: 8px;
             width: 100%;
             transition: border-color 0.25s, box-shadow 0.25s;
@@ -1575,14 +1670,19 @@
             border-color: var(--accent-primary);
             box-shadow: 0 0 0 3px var(--accent-glow);
         }
-        .input-box input {
+        .input-box textarea {
             flex: 1;
             min-width: 0;
             background: transparent;
             border: none;
             color: var(--text-primary);
             font-size: 16px;
+            line-height: 1.45;
             outline: none;
+            resize: none;
+            max-height: 130px;
+            overflow-y: auto;
+            padding: 4px 0;
         }
         .send-btn {
             background: var(--accent-gradient);
@@ -1606,9 +1706,7 @@
             filter: brightness(1.1);
             transform: scale(1.06);
         }
-        .send-btn:active {
-            transform: scale(0.95);
-        }
+        .send-btn:active { transform: scale(0.95); }
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
@@ -1619,22 +1717,14 @@
         }
 
         @media (max-width: 980px) {
-            .team-hub-grid {
-                grid-template-columns: 1fr;
-            }
-            .hub-column {
-                min-height: auto;
-            }
-            .hub-column.center-create-col {
-                order: -1;
-            }
+            .team-hub-grid { grid-template-columns: 1fr; }
+            .hub-column { min-height: auto; }
+            .hub-column.center-create-col { order: -1; }
         }
 
         @media (max-width: 768px) {
             .role-cards { flex-direction: column; }
-            .profile-box.team-hub-box {
-                padding: 18px 16px;
-            }
+            .profile-box.team-hub-box { padding: 18px 16px; }
             .sidebar {
                 position: fixed;
                 top: 0;
@@ -1647,18 +1737,10 @@
                 transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
                 box-shadow: 8px 0 28px rgba(0, 0, 0, 0.65);
             }
-            .sidebar.open {
-                transform: translateX(0);
-            }
-            .sidebar-backdrop.open {
-                display: block;
-            }
-            .mobile-close-sidebar {
-                display: flex;
-            }
-            .mobile-menu-btn {
-                display: flex;
-            }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-backdrop.open { display: block; }
+            .mobile-close-sidebar { display: flex; }
+            .mobile-menu-btn { display: flex; }
             .top-header {
                 padding: 12px 14px;
                 font-size: 0.95rem;
@@ -1670,11 +1752,9 @@
                 padding-left: 14px;
                 padding-right: 14px;
             }
-            .quick-suggestions {
-                padding-left: 0;
-            }
+            .quick-suggestions { padding-left: 0; }
             .input-wrapper {
-                padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+                padding: 8px 12px calc(14px + env(safe-area-inset-bottom, 0px));
             }
         }
 
@@ -1749,13 +1829,11 @@
                             <span class="hub-count-pill" id="availableCountBadge">0</span>
                         </div>
 
-                        <!-- Lista de nomes disponíveis para criar conta -->
                         <div id="candidateListBox" style="display:flex; flex-direction:column; gap:10px; flex:1;">
                             <p style="font-size:0.81rem; color:var(--text-secondary); line-height:1.4;">Selecione seu nome abaixo — sua frente (Extensão ou Pesquisa) é detectada automaticamente:</p>
                             <div class="profiles-col-list" id="availableMembersList"></div>
                         </div>
 
-                        <!-- Formulário exibido após escolher um nome -->
                         <div id="candidateCreateForm" style="display:none; flex-direction:column; gap:11px;">
                             <div class="selected-candidate-banner">
                                 <div class="selected-candidate-top">
@@ -1771,6 +1849,8 @@
                                 </div>
                             </div>
 
+                            <div class="caps-lock-banner" id="createCapsWarning">⇪ Caps Lock (Tecla Fixa) está ativado</div>
+
                             <div class="form-group">
                                 <label>Senha da Equipe (Verificação HOLOC)</label>
                                 <input type="password" id="newProfileTeamPass" placeholder="Digite a senha da equipe">
@@ -1778,8 +1858,8 @@
                             </div>
 
                             <div class="form-group">
-                                <label>Crie um PIN pessoal de 4 dígitos</label>
-                                <input type="password" id="newProfilePin" maxlength="4" inputmode="numeric" placeholder="Ex: 1234" onkeypress="if(event.key==='Enter') createProfile()">
+                                <label>Crie um PIN pessoal de 6 dígitos</label>
+                                <input type="password" id="newProfilePin" maxlength="6" inputmode="numeric" placeholder="Ex: 123456" onkeypress="if(event.key==='Enter') createProfile()">
                             </div>
 
                             <div class="error-text" id="createError"></div>
@@ -1797,7 +1877,7 @@
                     </div>
                 </div>
 
-                <!-- Faixa discreta para perfis de Coordenação / Professores (quando houver) -->
+                <!-- Faixa discreta para perfis de Coordenação / Professores -->
                 <div class="coord-profiles-strip" id="coordProfilesStrip">
                     <div style="font-size:0.84rem; font-weight:700; color:var(--accent-secondary);">🎓 Professores e Coordenação</div>
                     <div class="coord-profiles-row" id="coordProfilesList"></div>
@@ -1813,12 +1893,13 @@
                     </div>
                     <button class="back-btn" onclick="showTeamProfiles()">← Voltar</button>
                 </div>
+                <div class="caps-lock-banner" id="pinCapsWarning">⇪ Caps Lock (Tecla Fixa) está ativado</div>
                 <div class="form-group">
-                    <label>Digite seu PIN pessoal de 4 dígitos</label>
-                    <input type="password" id="loginPinInput" maxlength="4" inputmode="numeric" placeholder="••••" onkeypress="if(event.key==='Enter') confirmLoginPin()">
+                    <label>Digite seu PIN pessoal (6 dígitos)</label>
+                    <input type="password" id="loginPinInput" maxlength="6" inputmode="numeric" placeholder="••••••" onkeypress="if(event.key==='Enter') confirmLoginPin()">
                 </div>
                 <div class="error-text" id="pinError">PIN incorreto. Tente novamente.</div>
-                <button class="primary-btn" onclick="confirmLoginPin()">Acessar Minhas Conversas</button>
+                <button class="primary-btn" id="loginPinSubmitBtn" onclick="confirmLoginPin()">Acessar Minhas Conversas</button>
             </div>
 
             <!-- Passo 4: Login da Organização (Firebase Auth) -->
@@ -1828,6 +1909,7 @@
                     <button class="back-btn" onclick="backToRoles()">← Voltar</button>
                 </div>
                 <p style="font-size:0.84rem; color:var(--text-secondary);">Autenticação administrativa oficial do HOLOC via Firebase Auth.</p>
+                <div class="caps-lock-banner" id="orgCapsWarning">⇪ Caps Lock (Tecla Fixa) está ativado</div>
                 <div class="form-group">
                     <label>E-mail Administrativo</label>
                     <input type="email" id="orgEmailInput" value="holoc.canva@gmail.com" autocomplete="username">
@@ -1842,8 +1924,36 @@
         </div>
 
         <footer class="welcome-footer">
-            Desenvolvido por <strong>Glauberson Portugal</strong> • HOLOC / UFMA
+            <div>Desenvolvido por <strong>Glauberson Portugal</strong> • HOLOC / UFMA</div>
+            <div class="lgpd-note">Aviso de Privacidade: As perguntas enviadas podem ser registradas de forma institucional (sem dados sensíveis de visitantes) para melhoria contínua do atendimento do HOLOC.</div>
         </footer>
+    </div>
+
+    <!-- ================= MODAL DE ALTERAR PIN DO PRÓPRIO PERFIL ================= -->
+    <div class="modal-backdrop" id="changePinModal" onclick="if(event.target===this) closeChangePinModal()">
+        <div class="modal-card">
+            <div class="modal-top">
+                <h3>🔑 Alterar Meu PIN</h3>
+                <button type="button" class="back-btn" onclick="closeChangePinModal()">Fechar</button>
+            </div>
+            <p style="font-size:0.83rem; color:var(--text-secondary);">Atualize seu código pessoal de acesso (<b id="changePinUserName"></b>).</p>
+            <div class="caps-lock-banner" id="changePinCapsWarning">⇪ Caps Lock (Tecla Fixa) está ativado</div>
+            <div class="form-group">
+                <label>PIN Atual (4 ou 6 dígitos)</label>
+                <input type="password" id="currentPinInput" maxlength="6" inputmode="numeric" placeholder="Digite seu PIN atual">
+            </div>
+            <div class="form-group">
+                <label>Novo PIN Pessoal (6 dígitos)</label>
+                <input type="password" id="newChangedPinInput" maxlength="6" inputmode="numeric" placeholder="Ex: 654321">
+            </div>
+            <div class="form-group">
+                <label>Confirmar Novo PIN (6 dígitos)</label>
+                <input type="password" id="confirmChangedPinInput" maxlength="6" inputmode="numeric" placeholder="Repita o novo PIN" onkeypress="if(event.key==='Enter') submitChangeOwnPin()">
+            </div>
+            <div class="error-text" id="changePinError"></div>
+            <div class="success-text" id="changePinSuccess">PIN alterado com sucesso!</div>
+            <button type="button" class="primary-btn" id="saveChangedPinBtn" onclick="submitChangeOwnPin()">Salvar Novo PIN</button>
+        </div>
     </div>
 
     <!-- ================= PAINEL DE ORGANIZAÇÃO ================= -->
@@ -1889,7 +1999,14 @@
 
                 <div class="card-panel">
                     <h3>Perfis Ativos com Conversas Salvas</h3>
-                    <p style="font-size:0.85rem; color:var(--text-secondary);">Os PINs ficam criptografados (SHA-256). Caso algum integrante esqueça o PIN, você pode redefinir para <b>0000</b> ou excluir o perfil.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Os PINs ficam criptografados (SHA-256). Ao redefinir um PIN, um código provisório aleatório de 6 dígitos é gerado para você repassar ao integrante.</p>
+                    <div class="pin-reset-banner" id="pinResetBanner">
+                        <span id="pinResetBannerText"></span>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span class="pin-reset-code" id="pinResetCodeDisplay"></span>
+                            <button type="button" class="secondary-btn" onclick="copyResetPinCode()">📋 Copiar</button>
+                        </div>
+                    </div>
                     <div id="orgProfilesList" style="display:flex; flex-direction:column; gap:8px;"></div>
                 </div>
             </div>
@@ -1898,7 +2015,7 @@
             <div class="org-section" id="orgTab-conhecimento">
                 <div class="card-panel">
                     <h3>Adicionar Informações Extras, Editais ou Comunicados</h3>
-                    <p style="font-size:0.85rem; color:var(--text-secondary);">Cole aqui avisos novos ou datas de eventos do HOLOC. Itens marcados como secretos ficam gravados separadamente no Firebase e são acessados apenas pela Equipe HOLOC autenticada.</p>
+                    <p style="font-size:0.85rem; color:var(--text-secondary);">Cole aqui avisos novos ou datas de eventos do HOLOC. Itens marcados como secretos ficam fechados para leitura pública no Firebase e são acessados apenas pela Equipe HOLOC autenticada.</p>
                     <div class="form-group">
                         <label>Título do Assunto / Documento</label>
                         <input type="text" id="knowTitleInput" placeholder="Ex: Edital 2026.2 ou Cronograma EnvelheSER">
@@ -1926,7 +2043,7 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
                             <h3>Histórico de Perguntas Realizadas</h3>
-                            <p style="font-size:0.85rem; color:var(--text-secondary);">Exporte para planilha Excel para acompanhar as dúvidas mais frequentes da comunidade e da equipe.</p>
+                            <p style="font-size:0.85rem; color:var(--text-secondary);">Exporte para planilha Excel (protegido contra fórmulas) para acompanhar as dúvidas mais frequentes da comunidade e da equipe.</p>
                         </div>
                         <div style="display:flex; gap:8px;">
                             <button class="primary-btn" onclick="exportLogsCSV()">📥 Exportar Excel (.csv)</button>
@@ -1949,8 +2066,33 @@
                 </div>
             </div>
 
-            <!-- ABA 4: SEGURANÇA E NUVEM -->
+            <!-- ABA 4: SEGURANÇA, COTA GROQ & NUVEM -->
             <div class="org-section" id="orgTab-config">
+                <div class="card-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <h3>🤖 Cota & Consumo da IA (Groq)</h3>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="secondary-btn" onclick="updateGroqQuotaMeter()">🔄 Atualizar Cota</button>
+                            <a href="https://console.groq.com/settings/limits" target="_blank" rel="noopener noreferrer" class="secondary-btn">🌐 Console Oficial Groq</a>
+                        </div>
+                    </div>
+                    <p style="font-size:0.84rem; color:var(--text-secondary);">Leitura leve (~300 bytes) alimentada automaticamente pelas respostas da IA no servidor.</p>
+
+                    <div class="storage-box">
+                        <div class="storage-top-row">
+                            <span>Tokens usados hoje: <span class="storage-used-val" id="groqTokensUsedText">Carregando...</span></span>
+                            <span>Requisições livres hoje: <span class="storage-free-val" id="groqReqRemainingText">--</span></span>
+                        </div>
+                        <div class="storage-bar-bg">
+                            <div class="storage-bar-fill" id="groqBarFill"></div>
+                        </div>
+                        <div class="storage-sub-row">
+                            <span id="groqMetaText">Aguardando leitura do servidor...</span>
+                            <span id="groqPercentText">0% de 500.000 tokens/dia</span>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="card-panel">
                     <h3>🔑 Senha da Equipe (Para Criar Novo Perfil)</h3>
                     <p style="font-size:0.85rem; color:var(--text-secondary);">Exigida quando alguém da equipe cria uma conta nova. Salva no Firebase apenas como hash SHA-256 (nunca em texto puro).</p>
@@ -2013,11 +2155,14 @@
         </div>
 
         <div class="user-card">
-            <div class="user-info">
-                <span class="user-name" id="sidebarUserName">Visitante</span>
-                <span class="user-role" id="sidebarUserRole">Modo Institucional</span>
+            <div class="user-card-top">
+                <div class="user-info">
+                    <span class="user-name" id="sidebarUserName">Visitante</span>
+                    <span class="user-role" id="sidebarUserRole">Modo Institucional</span>
+                </div>
+                <button class="switch-btn" onclick="openWelcomeScreen()">Trocar</button>
             </div>
-            <button class="switch-btn" onclick="openWelcomeScreen()">Trocar</button>
+            <button type="button" class="change-pin-sidebar-btn" id="changePinSidebarBtn" onclick="openChangePinModal()">🔑 Alterar meu PIN</button>
         </div>
 
         <!-- Card rápido individual na barra lateral (visível apenas no Modo Equipe) -->
@@ -2033,6 +2178,7 @@
             <div class="ponto-mini-sub" id="pontoMiniAllTimeRow">
                 Acumulado geral: <b id="pontoMiniAllTimeHours">--</b> (<span id="pontoMiniAllTimeDays">--</span>)
             </div>
+            <button type="button" class="open-ponto-btn" id="openPontoShortcutBtn" onclick="openPontoWithUser()">⏱️ Abrir Sistema de Chamada</button>
         </div>
 
         <button class="new-chat-btn" onclick="startNewChat()">+ Novo Chat</button>
@@ -2067,15 +2213,18 @@
         <div class="chat-messages" id="chatMessages"></div>
 
         <div class="input-wrapper">
+            <div class="input-status-row">
+                <span class="caps-lock-banner" id="chatCapsWarning">⇪ Caps Lock (Tecla Fixa) está ativado</span>
+                <span class="char-counter-badge" id="charCounterBadge">0 / 500</span>
+            </div>
             <div class="input-box">
-                <input type="text" id="userInput" placeholder="Digite a sua dúvida sobre os projetos ou equipe..." onkeypress="handleKeyPress(event)">
+                <textarea id="userInput" rows="1" maxlength="500" placeholder="Digite a sua dúvida sobre os projetos ou equipe..." oninput="handleChatInputResizeAndCount()" onkeydown="handleChatKeyDown(event)"></textarea>
                 <button class="send-btn" onclick="sendMessage()">➤</button>
             </div>
         </div>
     </main>
 
     <script>
-        // Configuração oficial do Firebase (mesmo projeto e credenciais do Sistema de Ponto)
         const firebaseConfig = {
             apiKey: "AIzaSyBVXgtWCflU3lcnOF0hPa_xVgzHxLRJq3I",
             authDomain: "holocponto.firebaseapp.com",
@@ -2087,16 +2236,92 @@
         };
         const ADMIN_UID_AUTORIZADO = 'HpXAqgOMXUeXoGl5005DO2Tmzbv2';
         const FIREBASE_DB_URL = "https://holocponto-default-rtdb.firebaseio.com";
+        const PONTO_APP_URL = "https://holoc-ponto.vercel.app";
         const STORAGE_KEY = 'holoc_ia_state_v3';
         const SESSION_PIN_KEY = 'holoc_ia_active_pin_hash';
+        const PIN_ATTEMPTS_KEY = 'holoc_ia_pin_attempts_v1';
         const FIREBASE_FREE_LIMIT_BYTES = 1024 * 1024 * 1024; // 1 GB (Plano Spark gratuito)
+        const GROQ_FREE_TPD_LIMIT = 500000;
+
+        const VISITOR_MAX_CHARS = 500;
+        const TEAM_MAX_CHARS = 1500;
 
         if (typeof firebase !== 'undefined' && !firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
 
         const DEFAULT_TEAM_HINT = "Dica: mesma senha dos computadores do HOLOC";
-        const DEFAULT_TEAM_PASS_HASH = "a87113b8685c49ef02a74d6c4dc2f661714f4bc58f48bc3050cf2b91ca86c8be"; // SHA-256 padrão
+        const DEFAULT_TEAM_PASS_HASH = "a87113b8685c49ef02a74d6c4dc2f661714f4bc58f48bc3050cf2b91ca86c8be";
+
+        // ================= MONITORAMENTO DE CAPS LOCK =================
+        let isCapsLockActive = false;
+
+        function updateCapsLockIndicators() {
+            const ids = [
+                'chatCapsWarning',
+                'createCapsWarning',
+                'pinCapsWarning',
+                'changePinCapsWarning',
+                'orgCapsWarning'
+            ];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (isCapsLockActive) {
+                    el.classList.add('visible');
+                } else {
+                    el.classList.remove('visible');
+                }
+            });
+        }
+
+        function detectCapsLockEvent(e) {
+            if (e && typeof e.getModifierState === 'function') {
+                isCapsLockActive = Boolean(e.getModifierState('CapsLock'));
+                updateCapsLockIndicators();
+            }
+        }
+
+        window.addEventListener('keydown', detectCapsLockEvent, true);
+        window.addEventListener('keyup', detectCapsLockEvent, true);
+        window.addEventListener('mousedown', detectCapsLockEvent, true);
+
+        // ================= CONTROLE DE CARACTERES E TEXTAREA =================
+        function getMaxCharsForCurrentMode() {
+            return currentMode === 'equipe' ? TEAM_MAX_CHARS : VISITOR_MAX_CHARS;
+        }
+
+        function handleChatInputResizeAndCount() {
+            const inputEl = document.getElementById('userInput');
+            const counterEl = document.getElementById('charCounterBadge');
+            if (!inputEl || !counterEl) return;
+
+            const maxChars = getMaxCharsForCurrentMode();
+            inputEl.maxLength = maxChars;
+
+            if (inputEl.value.length > maxChars) {
+                inputEl.value = inputEl.value.slice(0, maxChars);
+            }
+
+            inputEl.style.height = 'auto';
+            inputEl.style.height = Math.min(inputEl.scrollHeight, 130) + 'px';
+
+            const len = inputEl.value.length;
+            const ratio = len / maxChars;
+
+            if (ratio >= 0.75) {
+                counterEl.textContent = `${len} / ${maxChars}`;
+                counterEl.classList.add('visible');
+                counterEl.classList.remove('warn', 'limit');
+                if (ratio >= 1) {
+                    counterEl.classList.add('limit');
+                } else if (ratio >= 0.9) {
+                    counterEl.classList.add('warn');
+                }
+            } else {
+                counterEl.classList.remove('visible', 'warn', 'limit');
+            }
+        }
 
         function toggleMobileSidebar() {
             document.getElementById('appSidebar').classList.toggle('open');
@@ -2112,6 +2337,7 @@
             const inputEl = document.getElementById('userInput');
             if (!inputEl) return;
             const isMobile = window.innerWidth <= 768;
+            inputEl.maxLength = getMaxCharsForCurrentMode();
             if (currentMode === 'equipe') {
                 inputEl.placeholder = isMobile
                     ? 'Pergunte suas horas ou peça ideias...'
@@ -2121,6 +2347,7 @@
                     ? 'Digite sua dúvida sobre o HOLOC...'
                     : 'Digite a sua dúvida sobre os projetos ou equipe...';
             }
+            handleChatInputResizeAndCount();
         }
 
         window.addEventListener('resize', updateResponsivePlaceholder);
@@ -2197,7 +2424,6 @@
             return `${m[3]}/${m[2]}/${m[1]}`;
         }
 
-        // Criptografia SHA-256 para proteger PINs e senhas da equipe
         function sha256(str) {
             let ascii = unescape(encodeURIComponent(String(str)));
             function rightRotate(value, amount) {
@@ -2281,6 +2507,7 @@
         };
 
         let orgSecretKnowledge = [];
+        let lastGeneratedResetPin = '';
         let pontoMembers = [];
         let pontoRegistros = [];
         let pontoPeriodos = [];
@@ -2311,12 +2538,8 @@
             if (d.includes('prof') || d.includes('coord') || d.includes('docent') || n.startsWith('prof')) {
                 return 'professores';
             }
-            if (d.includes('extens')) {
-                return 'extensao';
-            }
-            if (d.includes('pesquis')) {
-                return 'pesquisa';
-            }
+            if (d.includes('extens')) return 'extensao';
+            if (d.includes('pesquis')) return 'pesquisa';
             return 'outros';
         }
 
@@ -2374,7 +2597,6 @@
 
             function walk(node, inheritedTeam = '') {
                 if (!node) return;
-
                 if (typeof node === 'string') {
                     if (isCategoryLabel(node) && inheritedTeam && !isCategoryLabel(inheritedTeam)) {
                         addEntry(inheritedTeam, node);
@@ -2383,32 +2605,26 @@
                     }
                     return;
                 }
-
                 if (Array.isArray(node)) {
                     node.forEach(item => walk(item, inheritedTeam));
                     return;
                 }
-
                 if (typeof node === 'object') {
                     const directName = node.nome || node.name || node.nomeCompleto || node.fullName || node.aluno || node.bolsista || node.membro || node.funcionario;
                     const directDetail = node.equipe || node.team || node.categoria || node.tipo || node.vinculo || node.cargo || node.funcao || node.frente || node.area || inheritedTeam;
-
                     if (directName) {
                         addEntry(directName, directDetail);
                         return;
                     }
-
                     Object.entries(node).forEach(([key, val]) => {
                         if (key.startsWith('-')) {
                             walk(val, inheritedTeam);
                             return;
                         }
-
                         if (typeof val === 'boolean') {
                             if (val === true) addEntry(key, inheritedTeam);
                             return;
                         }
-
                         if (typeof val === 'string') {
                             if (isCategoryLabel(val) && !isCategoryLabel(key)) {
                                 addEntry(key, val);
@@ -2417,7 +2633,6 @@
                             }
                             return;
                         }
-
                         if (val && typeof val === 'object' && !Array.isArray(val)) {
                             const nestedName = val.nome || val.name || val.nomeCompleto || val.fullName || val.aluno || val.bolsista || val.membro || val.funcionario;
                             const nestedDetail = val.equipe || val.team || val.categoria || val.tipo || val.vinculo || val.cargo || val.funcao || val.frente || val.area || inheritedTeam;
@@ -2430,7 +2645,6 @@
                                 return;
                             }
                         }
-
                         const nextTeam = isCategoryLabel(key) ? key : inheritedTeam;
                         walk(val, nextTeam);
                     });
@@ -2447,12 +2661,10 @@
 
             function walk(node, inheritedDate = '', inheritedName = '') {
                 if (!node) return;
-
                 if (Array.isArray(node)) {
                     node.forEach(item => walk(item, inheritedDate, inheritedName));
                     return;
                 }
-
                 if (typeof node === 'object') {
                     const candidateName = node.nome || node.name || node.nomeCompleto || node.funcionario || node.membro || inheritedName;
                     const candidateDate = String(node.data || node.date || node.dia || inheritedDate || '').trim();
@@ -2573,10 +2785,7 @@
         }
 
         function filterRecordsByPeriod(records, periodFilter) {
-            if (pontoPeriodos.length === 0 || periodFilter === 'todos') {
-                return records;
-            }
-
+            if (pontoPeriodos.length === 0 || periodFilter === 'todos') return records;
             const targetId = (periodFilter === 'atual')
                 ? pontoPeriodos[pontoPeriodos.length - 1].id
                 : periodFilter;
@@ -2601,15 +2810,11 @@
 
         function buildPeriodsTimeline() {
             if (pontoPeriodos.length === 0) return [];
-
             const timeline = [];
 
             const preRecords = pontoRegistros.filter(r => isRecordBeforePeriod(r, pontoPeriodos[0]));
             if (preRecords.length > 0) {
-                const sortedDates = preRecords
-                    .map(r => parseRecordDateToISO(r.data))
-                    .filter(Boolean)
-                    .sort();
+                const sortedDates = preRecords.map(r => parseRecordDateToISO(r.data)).filter(Boolean).sort();
                 const startBR = sortedDates.length > 0 ? formatISODateToBR(sortedDates[0]) : 'Início dos registros';
                 const endBR = sortedDates.length > 0
                     ? formatISODateToBR(sortedDates[sortedDates.length - 1])
@@ -2629,11 +2834,7 @@
                 const isCurrent = (idx === pontoPeriodos.length - 1);
                 const pNext = pontoPeriodos[idx + 1] || null;
                 const regsInPeriod = filterRecordsByPeriod(pontoRegistros, p.id);
-
-                const sortedDates = regsInPeriod
-                    .map(r => parseRecordDateToISO(r.data))
-                    .filter(Boolean)
-                    .sort();
+                const sortedDates = regsInPeriod.map(r => parseRecordDateToISO(r.data)).filter(Boolean).sort();
 
                 const startBR = formatISODateToBR(p.dataInicioISO);
                 let endBR = '';
@@ -2677,7 +2878,6 @@
             if (!Number.isNaN(parsedDate.getTime())) {
                 return parsedDate.getHours() * 60 + parsedDate.getMinutes() + parsedDate.getSeconds() / 60;
             }
-
             return null;
         }
 
@@ -2773,14 +2973,7 @@
 
         async function fetchPontoMembers() {
             if (!FIREBASE_DB_URL) return;
-            const endpoints = [
-                '/funcionarios.json',
-                '/membros.json',
-                '/equipe.json',
-                '/integrantes.json',
-                '/bolsistas.json',
-                '/usuarios.json'
-            ];
+            const endpoints = ['/funcionarios.json', '/membros.json', '/equipe.json', '/integrantes.json'];
             for (const path of endpoints) {
                 try {
                     const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}${path}`);
@@ -2792,9 +2985,7 @@
                             return;
                         }
                     }
-                } catch (e) {
-                    console.warn('Erro ao ler lista da equipe:', e);
-                }
+                } catch (e) {}
             }
         }
 
@@ -2811,9 +3002,7 @@
                             return;
                         }
                     }
-                } catch (e) {
-                    console.warn('Erro ao ler registros:', e);
-                }
+                } catch (e) {}
             }
         }
 
@@ -2825,9 +3014,7 @@
                     const data = await res.json();
                     pontoPeriodos = parsePontoPeriodos(data);
                 }
-            } catch (e) {
-                console.warn('Erro ao ler períodos do HOLOC:', e);
-            }
+            } catch (e) {}
         }
 
         async function fetchSecretKnowledgeForOrg() {
@@ -2860,9 +3047,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(orgSecretKnowledge)
                 });
-            } catch (e) {
-                console.warn('Erro ao salvar documentos secretos no Firebase:', e);
-            }
+            } catch (e) {}
         }
 
         function getCategorizedMembers() {
@@ -2923,15 +3108,9 @@
                 "=== EQUIPE ATUAL DO HOLOC ===",
                 `Coordenação e Professores: ${groups.professores.length > 0 ? groups.professores.join(', ') : 'Prof. Cairo Cezar Braga de Sousa, Profa. Cristiane Rego Oliveira'}`
             ];
-            if (groups.extensao.length > 0) {
-                directoryLines.push(`Integrantes de Extensão: ${groups.extensao.join(', ')}`);
-            }
-            if (groups.pesquisa.length > 0) {
-                directoryLines.push(`Integrantes de Pesquisa: ${groups.pesquisa.join(', ')}`);
-            }
-            if (groups.outros.length > 0) {
-                directoryLines.push(`Integrantes da Equipe: ${groups.outros.join(', ')}`);
-            }
+            if (groups.extensao.length > 0) directoryLines.push(`Integrantes de Extensão: ${groups.extensao.join(', ')}`);
+            if (groups.pesquisa.length > 0) directoryLines.push(`Integrantes de Pesquisa: ${groups.pesquisa.join(', ')}`);
+            if (groups.outros.length > 0) directoryLines.push(`Integrantes da Equipe: ${groups.outros.join(', ')}`);
 
             directoryLines.push(
                 "\n[DIRETRIZ DE COMUNICAÇÃO]\n" +
@@ -3127,9 +3306,7 @@
                             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                         }
                     }
-                } catch (e) {
-                    console.warn('Usando dados locais como fallback:', e);
-                }
+                } catch (e) {}
             }
 
             await Promise.all([fetchPontoMembers(), fetchPontoPeriodos()]);
@@ -3139,7 +3316,6 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         }
 
-        // Gravações granulares por caminho no Firebase para respeitar as regras de segurança
         async function saveSingleProfileToFirebase(profileId, isAdminAction = false) {
             saveLocalCache();
             if (!FIREBASE_DB_URL || !profileId) return;
@@ -3151,8 +3327,19 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: payload ? JSON.stringify(payload) : undefined
                 });
-            } catch (e) {
-                console.warn('Erro ao salvar perfil no Firebase:', e);
+            } catch (e) {}
+        }
+
+        async function saveOwnPinHashToFirebase(profileId, newPinHash) {
+            saveLocalCache();
+            if (!FIREBASE_DB_URL || !profileId) return;
+            const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/ia_holoc/profiles/${encodeURIComponent(profileId)}/pinHash.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newPinHash)
+            });
+            if (!res.ok) {
+                throw new Error('Falha ao atualizar PIN no servidor.');
             }
         }
 
@@ -3165,9 +3352,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(appState.profiles[profileId].chats || {})
                 });
-            } catch (e) {
-                console.warn('Erro ao salvar conversas no Firebase:', e);
-            }
+            } catch (e) {}
         }
 
         async function appendLogToFirebase(logEntry) {
@@ -3179,9 +3364,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(logEntry)
                 });
-            } catch (e) {
-                console.warn('Erro ao registrar log no Firebase:', e);
-            }
+            } catch (e) {}
         }
 
         async function saveAdminNode(subPath, data) {
@@ -3193,6 +3376,65 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
+        }
+
+        // ================= MEDIDORES DE COTA GROQ E ARMAZENAMENTO FIREBASE =================
+        async function updateGroqQuotaMeter() {
+            const usedEl = document.getElementById('groqTokensUsedText');
+            const reqEl = document.getElementById('groqReqRemainingText');
+            const barEl = document.getElementById('groqBarFill');
+            const metaEl = document.getElementById('groqMetaText');
+            const percentEl = document.getElementById('groqPercentText');
+
+            if (!usedEl) return;
+
+            usedEl.textContent = 'Consultando...';
+            reqEl.textContent = '--';
+
+            try {
+                const authQ = await getAdminAuthQuery();
+                const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/ia_holoc/groq_stats.json${authQ}`);
+                const stats = res.ok ? await res.json() : null;
+
+                const todayIso = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+                if (!stats || stats.date !== todayIso) {
+                    usedEl.textContent = '0 tokens';
+                    reqEl.textContent = '14.400 / 14.400';
+                    percentEl.textContent = '0,0% de 500.000 tokens/dia';
+                    barEl.style.width = '0%';
+                    barEl.style.background = 'var(--accent-gradient)';
+                    metaEl.textContent = 'Nenhuma mensagem contabilizada hoje ainda. Os dados atualizam a cada pergunta no chat.';
+                    return;
+                }
+
+                const tokensToday = Number(stats.tokensToday) || 0;
+                const reqsToday = Number(stats.requestsToday) || 0;
+                const remReq = stats.remainingRequests !== undefined && stats.remainingRequests !== null
+                    ? Number(stats.remainingRequests).toLocaleString('pt-BR')
+                    : '--';
+                const limReq = stats.limitRequests ? Number(stats.limitRequests).toLocaleString('pt-BR') : '14.400';
+                const remTpm = stats.remainingTokensMin !== undefined && stats.remainingTokensMin !== null
+                    ? Number(stats.remainingTokensMin).toLocaleString('pt-BR')
+                    : '--';
+                const lastModel = stats.lastModel || 'llama-3.1-8b-instant';
+
+                const pct = Math.min(100, (tokensToday / GROQ_FREE_TPD_LIMIT) * 100);
+                const pctFormatted = pct.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+                usedEl.textContent = `${tokensToday.toLocaleString('pt-BR')} tokens (${reqsToday} msg)`;
+                reqEl.textContent = `${remReq} / ${limReq}`;
+                percentEl.textContent = `${pctFormatted}% de 500.000 tokens/dia`;
+
+                const visualW = tokensToday > 0 ? Math.max(2, pct) : 0;
+                barEl.style.width = `${visualW}%`;
+                barEl.style.background = pct > 85 ? '#ef4444' : 'var(--accent-gradient)';
+
+                metaEl.textContent = `Motor: ${lastModel} • Fôlego por minuto: ${remTpm} tokens livres.`;
+            } catch (e) {
+                usedEl.textContent = 'Indisponível';
+                metaEl.textContent = 'Não foi possível ler os dados de cota da Groq no momento.';
+            }
         }
 
         async function updateFirebaseStorageMeter() {
@@ -3274,6 +3516,24 @@
         loadAppState();
         updateResponsivePlaceholder();
 
+        // ================= PROTEÇÃO CONTRA TENTATIVAS SEGUIDAS DE PIN =================
+        function getPinAttemptRecord(profileId) {
+            try {
+                const all = JSON.parse(localStorage.getItem(PIN_ATTEMPTS_KEY) || '{}');
+                return all[profileId] || { count: 0, lockUntil: 0 };
+            } catch (e) {
+                return { count: 0, lockUntil: 0 };
+            }
+        }
+
+        function setPinAttemptRecord(profileId, rec) {
+            try {
+                const all = JSON.parse(localStorage.getItem(PIN_ATTEMPTS_KEY) || '{}');
+                all[profileId] = rec;
+                localStorage.setItem(PIN_ATTEMPTS_KEY, JSON.stringify(all));
+            } catch (e) {}
+        }
+
         // ================= NAVEGAÇÃO TELA INICIAL =================
         function hideAllWelcomeSteps() {
             document.getElementById('roleCardsStep').style.display = 'none';
@@ -3308,6 +3568,8 @@
             document.getElementById('sidebarUserName').textContent = 'Visitante';
             document.getElementById('sidebarUserRole').textContent = 'Modo Institucional';
             document.getElementById('modeBadge').textContent = 'Visitante';
+            document.getElementById('changePinSidebarBtn').style.display = 'none';
+            document.getElementById('openPontoShortcutBtn').style.display = 'none';
             updateResponsivePlaceholder();
             document.getElementById('historySection').style.display = 'none';
             document.getElementById('pontoMiniCard').style.display = 'none';
@@ -3372,7 +3634,6 @@
                 String(a[1].name || '').localeCompare(String(b[1].name || ''), 'pt-BR')
             );
 
-            // Separa dinamicamente os perfis existentes conforme a categoria atual no sistema de chamada
             sortedEntries.forEach(([id, prof], idx) => {
                 const catKey = getUserCategoryKey(prof.name);
                 const card = buildProfileCardElement(id, prof, catKey, idx);
@@ -3399,7 +3660,6 @@
             document.getElementById('extCountBadge').textContent = extCount;
             document.getElementById('pesqCountBadge').textContent = pesqCount;
 
-            // Popula a coluna central apenas com nomes cadastrados que ainda não possuem conta
             const existingNames = new Set(
                 Object.values(appState.profiles).map(p => normalizeCompare(p.name))
             );
@@ -3506,8 +3766,8 @@
                 return;
             }
 
-            if (!/^\d{4}$/.test(pin)) {
-                errEl.textContent = 'O PIN pessoal deve conter exatamente 4 números.';
+            if (!/^\d{6}$/.test(pin)) {
+                errEl.textContent = 'O PIN pessoal deve conter exatamente 6 números.';
                 errEl.style.display = 'block';
                 return;
             }
@@ -3547,20 +3807,136 @@
         }
 
         function confirmLoginPin() {
-            const enteredPin = document.getElementById('loginPinInput').value.trim();
             const prof = appState.profiles[pendingProfileId];
             if (!prof) return;
 
+            const errEl = document.getElementById('pinError');
+            const now = Date.now();
+            const attemptRec = getPinAttemptRecord(pendingProfileId);
+
+            if (attemptRec.lockUntil && now < attemptRec.lockUntil) {
+                const secsLeft = Math.ceil((attemptRec.lockUntil - now) / 1000);
+                const mins = Math.floor(secsLeft / 60);
+                const secs = secsLeft % 60;
+                errEl.textContent = `Muitas tentativas incorretas. Aguarde ${mins > 0 ? `${mins}m ` : ''}${secs}s para tentar novamente.`;
+                errEl.style.display = 'block';
+                return;
+            }
+
+            const enteredPin = document.getElementById('loginPinInput').value.trim();
             const enteredHash = sha256(enteredPin);
             const isValid = prof.pinHash
                 ? enteredHash === prof.pinHash
                 : prof.pin === enteredPin;
 
             if (isValid) {
+                setPinAttemptRecord(pendingProfileId, { count: 0, lockUntil: 0 });
                 enterTeamProfile(pendingProfileId, prof.pinHash || enteredHash);
             } else {
-                document.getElementById('pinError').style.display = 'block';
+                const nextCount = (attemptRec.count || 0) + 1;
+                if (nextCount >= 5) {
+                    const lockUntil = now + 3 * 60 * 1000;
+                    setPinAttemptRecord(pendingProfileId, { count: 0, lockUntil });
+                    errEl.textContent = '5 tentativas incorretas. Acesso a este perfil bloqueado por 3 minutos.';
+                } else {
+                    setPinAttemptRecord(pendingProfileId, { count: nextCount, lockUntil: 0 });
+                    errEl.textContent = `PIN incorreto (${nextCount}/5 tentativas). Tente novamente.`;
+                }
+                errEl.style.display = 'block';
             }
+        }
+
+        // ================= ALTERAR PRÓPRIO PIN NO PERFIL =================
+        function openChangePinModal() {
+            if (currentMode !== 'equipe' || !activeProfileId || !appState.profiles[activeProfileId]) return;
+            closeMobileSidebar();
+            document.getElementById('changePinUserName').textContent = appState.profiles[activeProfileId].name;
+            document.getElementById('currentPinInput').value = '';
+            document.getElementById('newChangedPinInput').value = '';
+            document.getElementById('confirmChangedPinInput').value = '';
+            document.getElementById('changePinError').style.display = 'none';
+            document.getElementById('changePinSuccess').style.display = 'none';
+            document.getElementById('changePinModal').style.display = 'flex';
+            document.getElementById('currentPinInput').focus();
+        }
+
+        function closeChangePinModal() {
+            document.getElementById('changePinModal').style.display = 'none';
+        }
+
+        async function submitChangeOwnPin() {
+            if (currentMode !== 'equipe' || !activeProfileId || !appState.profiles[activeProfileId]) return;
+
+            const currentPin = document.getElementById('currentPinInput').value.trim();
+            const newPin = document.getElementById('newChangedPinInput').value.trim();
+            const confirmPin = document.getElementById('confirmChangedPinInput').value.trim();
+            const errEl = document.getElementById('changePinError');
+            const okEl = document.getElementById('changePinSuccess');
+            const btnEl = document.getElementById('saveChangedPinBtn');
+
+            errEl.style.display = 'none';
+            okEl.style.display = 'none';
+
+            const prof = appState.profiles[activeProfileId];
+            const currentHash = sha256(currentPin);
+            const expectedHash = prof.pinHash || (prof.pin ? sha256(prof.pin) : '');
+
+            if (!currentPin || currentHash !== expectedHash) {
+                errEl.textContent = 'O PIN atual informado está incorreto.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            if (!/^\d{6}$/.test(newPin)) {
+                errEl.textContent = 'O novo PIN deve conter exatamente 6 números.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            if (newPin !== confirmPin) {
+                errEl.textContent = 'A confirmação do novo PIN não confere.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            if (newPin === currentPin) {
+                errEl.textContent = 'Escolha um PIN diferente do atual.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            btnEl.disabled = true;
+            btnEl.textContent = 'Salvando...';
+
+            try {
+                const newHash = sha256(newPin);
+                await saveOwnPinHashToFirebase(activeProfileId, newHash);
+
+                prof.pinHash = newHash;
+                delete prof.pin;
+                activeProfilePinHash = newHash;
+                sessionStorage.setItem(SESSION_PIN_KEY, newHash);
+                saveLocalCache();
+
+                okEl.style.display = 'block';
+                setTimeout(() => {
+                    closeChangePinModal();
+                }, 1200);
+            } catch (e) {
+                errEl.textContent = 'Erro ao salvar novo PIN no banco. Tente novamente.';
+                errEl.style.display = 'block';
+            } finally {
+                btnEl.disabled = false;
+                btnEl.textContent = 'Salvar Novo PIN';
+            }
+        }
+
+        // ================= ATALHO PARA SISTEMA DE CHAMADA =================
+        function openPontoWithUser() {
+            if (currentMode !== 'equipe' || !activeProfileId || !appState.profiles[activeProfileId]) return;
+            const memberName = appState.profiles[activeProfileId].name;
+            const targetUrl = `${PONTO_APP_URL}/?nome=${encodeURIComponent(memberName)}`;
+            window.open(targetUrl, '_blank', 'noopener,noreferrer');
         }
 
         async function refreshTeamSidebarStats() {
@@ -3572,6 +3948,7 @@
 
             await Promise.all([fetchPontoMembers(), fetchPontoRegistros(), fetchPontoPeriodos()]);
 
+            const catKey = getUserCategoryKey(memberName);
             const cat = getUserCurrentCategory(memberName);
             const hasPeriods = pontoPeriodos.length > 0;
             const currentLogs = hasPeriods ? filterRecordsByPeriod(pontoRegistros, 'atual') : pontoRegistros;
@@ -3579,6 +3956,10 @@
             const statsAllTime = calculateUserAttendance(memberName, pontoRegistros);
 
             document.getElementById('sidebarUserRole').textContent = `Equipe • ${cat}`;
+
+            // Exibe o botão de abrir chamada apenas para integrantes ativos em Extensão ou Pesquisa
+            const pontoShortcutBtn = document.getElementById('openPontoShortcutBtn');
+            pontoShortcutBtn.style.display = (catKey === 'extensao' || catKey === 'pesquisa') ? 'block' : 'none';
 
             if (hasPeriods) {
                 const activePeriodName = pontoPeriodos[pontoPeriodos.length - 1].nome;
@@ -3609,6 +3990,7 @@
             document.getElementById('sidebarUserName').textContent = prof.name;
             document.getElementById('sidebarUserRole').textContent = 'Equipe HOLOC';
             document.getElementById('modeBadge').textContent = 'Equipe';
+            document.getElementById('changePinSidebarBtn').style.display = 'block';
             updateResponsivePlaceholder();
             document.getElementById('historySection').style.display = 'flex';
             document.getElementById('pontoMiniCard').style.display = 'flex';
@@ -3672,6 +4054,7 @@
 
                 document.getElementById('welcomeOverlay').style.display = 'none';
                 document.getElementById('orgOverlay').style.display = 'flex';
+                document.getElementById('pinResetBanner').style.display = 'none';
                 await fetchSecretKnowledgeForOrg();
                 renderOrgPanel();
             } catch (e) {
@@ -3685,6 +4068,7 @@
 
         function closeOrgPanel() {
             orgSecretKnowledge = [];
+            lastGeneratedResetPin = '';
             document.getElementById('orgOverlay').style.display = 'none';
             if (!activeProfileId && currentMode === 'visitante') {
                 const hasMessages = document.getElementById('chatMessages').children.length > 0;
@@ -3698,6 +4082,7 @@
             btnEl.classList.add('active');
             document.getElementById('orgTab-' + tabName).classList.add('active');
             if (tabName === 'config') {
+                updateGroqQuotaMeter();
                 updateFirebaseStorageMeter();
             }
         }
@@ -3762,7 +4147,7 @@
                                 <small style="color:var(--text-secondary);">${escapeHtml(catLabel)} • ${count} conversa(s) salva(s) • PIN SHA-256</small>
                             </div>
                             <div class="list-row-actions">
-                                <button class="secondary-btn" onclick="resetProfilePin('${id}')">Resetar PIN (0000)</button>
+                                <button class="secondary-btn" onclick="resetProfilePin('${id}')">Gerar PIN Provisório</button>
                                 <button class="danger-btn" onclick="deleteProfileOrg('${id}')">Excluir</button>
                             </div>
                         </div>
@@ -3833,6 +4218,7 @@
             document.getElementById('configErrorMsg').style.display = 'none';
             document.getElementById('firebaseStatusText').innerHTML = `<span class="pulse-dot"></span> <b>Conectado ao Firebase:</b> ${escapeHtml(FIREBASE_DB_URL)} (Auth Admin ativo: <code>holoc.canva@gmail.com</code>).`;
 
+            updateGroqQuotaMeter();
             updateFirebaseStorageMeter();
         }
 
@@ -3856,10 +4242,22 @@
 
         async function resetProfilePin(id) {
             if (!appState.profiles[id]) return;
-            appState.profiles[id].pinHash = sha256("0000");
+            const randomTempPin = String(Math.floor(100000 + Math.random() * 900000));
+            appState.profiles[id].pinHash = sha256(randomTempPin);
             delete appState.profiles[id].pin;
             await saveSingleProfileToFirebase(id, true);
+
+            lastGeneratedResetPin = randomTempPin;
+            document.getElementById('pinResetBannerText').innerHTML =
+                `✅ PIN provisório gerado para <b>${escapeHtml(appState.profiles[id].name)}</b> (peça para alterar em <i>"🔑 Alterar meu PIN"</i>):`;
+            document.getElementById('pinResetCodeDisplay').textContent = randomTempPin;
+            document.getElementById('pinResetBanner').style.display = 'flex';
             renderOrgPanel();
+        }
+
+        function copyResetPinCode() {
+            if (!lastGeneratedResetPin) return;
+            navigator.clipboard.writeText(lastGeneratedResetPin);
         }
 
         async function deleteProfileOrg(id) {
@@ -3954,6 +4352,15 @@
             }
         }
 
+        // Proteção contra CSV Formula Injection (=, +, -, @)
+        function sanitizeCsvCell(val) {
+            let s = String(val || '').replace(/"/g, '""');
+            if (/^[=+\-@\t\r]/.test(s.trim())) {
+                s = "'" + s;
+            }
+            return `"${s}"`;
+        }
+
         function exportLogsCSV() {
             if (appState.logs.length === 0) {
                 alert("Não há perguntas registradas para exportar.");
@@ -3962,10 +4369,10 @@
             const rows = [["Data e Hora", "Modo", "Usuário", "Pergunta"]];
             appState.logs.forEach(l => {
                 rows.push([
-                    `"${(l.date || '').replace(/"/g, '""')}"`,
-                    `"${(l.mode || '').replace(/"/g, '""')}"`,
-                    `"${(l.user || '').replace(/"/g, '""')}"`,
-                    `"${(l.question || '').replace(/"/g, '""')}"`
+                    sanitizeCsvCell(l.date),
+                    sanitizeCsvCell(l.mode),
+                    sanitizeCsvCell(l.user),
+                    sanitizeCsvCell(l.question)
                 ]);
             });
             const csvContent = "\uFEFF" + rows.map(r => r.join(";")).join("\n");
@@ -4017,6 +4424,7 @@
         function sendSuggestion(text) {
             const input = document.getElementById('userInput');
             input.value = text;
+            handleChatInputResizeAndCount();
             sendMessage();
         }
 
@@ -4134,7 +4542,7 @@
             if (role === 'user') {
                 row.innerHTML = `
                     <div class="avatar user">U</div>
-                    <div class="bubble">${escapeHtml(content)}</div>
+                    <div class="bubble">${escapeHtml(content).replace(/\n/g, '<br>')}</div>
                 `;
             } else {
                 row.innerHTML = `
@@ -4150,14 +4558,19 @@
             container.appendChild(row);
         }
 
-        function handleKeyPress(event) {
-            if (event.key === 'Enter') sendMessage();
+        function handleChatKeyDown(event) {
+            detectCapsLockEvent(event);
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
         }
 
         async function sendMessage() {
             const input = document.getElementById('userInput');
             const messagesContainer = document.getElementById('chatMessages');
-            const text = input.value.trim();
+            const maxChars = getMaxCharsForCurrentMode();
+            const text = input.value.trim().slice(0, maxChars);
 
             if (!text) return;
 
@@ -4166,6 +4579,8 @@
 
             appendMessageDOM('user', text);
             input.value = '';
+            input.style.height = 'auto';
+            handleChatInputResizeAndCount();
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
             const userNameLog = (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId])
