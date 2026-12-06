@@ -5,6 +5,10 @@ const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQ = 25;
 
+// Cache em memória do token administrativo do Firebase (dura ~50 minutos)
+let cachedAdminToken = '';
+let cachedAdminTokenExp = 0;
+
 function isRateLimited(ip) {
     const now = Date.now();
     const record = rateLimitMap.get(ip);
@@ -27,6 +31,44 @@ function isRateLimited(ip) {
 
 function sha256Server(str) {
     return crypto.createHash('sha256').update(String(str), 'utf8').digest('hex');
+}
+
+async function getFirebaseAdminToken() {
+    const adminPassword = process.env.FIREBASE_ADMIN_PASSWORD;
+    if (!adminPassword) return '';
+
+    const now = Date.now();
+    if (cachedAdminToken && now < cachedAdminTokenExp) {
+        return cachedAdminToken;
+    }
+
+    const firebaseApiKey = process.env.FIREBASE_API_KEY || 'AIzaSyBVXgtWCflU3lcnOF0hPa_xVgzHxLRJq3I';
+    const adminEmail = process.env.FIREBASE_ADMIN_EMAIL || 'holoc.canva@gmail.com';
+
+    try {
+        const res = await fetch(
+            `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(firebaseApiKey)}`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: adminEmail,
+                    password: adminPassword,
+                    returnSecureToken: true
+                })
+            }
+        );
+        if (!res.ok) return '';
+        const data = await res.json();
+        if (data?.idToken) {
+            cachedAdminToken = data.idToken;
+            cachedAdminTokenExp = now + 50 * 60 * 1000;
+            return cachedAdminToken;
+        }
+        return '';
+    } catch (e) {
+        return '';
+    }
 }
 
 export default async function handler(req, res) {
@@ -58,11 +100,6 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Mensagem inválida.' });
     }
 
-    const trimmedMessage = message.trim().slice(0, 4000);
-    if (!trimmedMessage) {
-        return res.status(400).json({ error: 'Mensagem vazia.' });
-    }
-
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
         return res.status(500).json({ error: 'Chave da API não configurada no servidor.' });
@@ -70,7 +107,7 @@ export default async function handler(req, res) {
 
     const dbUrl = (process.env.FIREBASE_DB_URL || 'https://holocponto-default-rtdb.firebaseio.com').replace(/\/$/, '');
 
-    // Valida no servidor se o perfil existe e se o PIN informado corresponde ao hash salvo no Firebase
+    // Valida o PIN do perfil e lê os documentos secretos usando autenticação administrativa
     async function verifyTeamProfileAndFetchSecrets(requestedMode, rawProfileId, rawPinHash) {
         if (requestedMode !== 'equipe') {
             return { authorized: false, secretBlock: '' };
@@ -84,9 +121,12 @@ export default async function handler(req, res) {
         }
 
         try {
+            const adminToken = await getFirebaseAdminToken();
+            const authQuery = adminToken ? `?auth=${encodeURIComponent(adminToken)}` : '';
+
             const [profileRes, secretRes] = await Promise.all([
                 fetch(`${dbUrl}/ia_holoc/profiles/${encodeURIComponent(cleanProfileId)}.json`),
-                fetch(`${dbUrl}/ia_holoc_secreto.json`)
+                fetch(`${dbUrl}/ia_holoc_secreto.json${authQuery}`)
             ]);
 
             if (!profileRes.ok) {
@@ -146,6 +186,12 @@ export default async function handler(req, res) {
         secretContextBlock = verification.secretBlock;
     }
 
+    const maxAllowedChars = effectiveMode === 'equipe' ? 1500 : 500;
+    const trimmedMessage = message.trim().slice(0, maxAllowedChars);
+    if (!trimmedMessage) {
+        return res.status(400).json({ error: 'Mensagem vazia.' });
+    }
+
     const safeExtraContext = typeof extraContext === 'string' ? extraContext.slice(0, 28000) : '';
     const combinedContext = [safeExtraContext, secretContextBlock].filter(Boolean).join('\n\n');
 
@@ -202,6 +248,38 @@ ${combinedContext ? `<contexto_holoc>\n${combinedContext}\n</contexto_holoc>` : 
         { role: 'user', content: trimmedMessage }
     ];
 
+    async function recordGroqUsageStats(modelUsed, headers, usageData) {
+        try {
+            const adminToken = await getFirebaseAdminToken();
+            if (!adminToken) return;
+            const authQuery = `?auth=${encodeURIComponent(adminToken)}`;
+            const todayIso = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+            const prevRes = await fetch(`${dbUrl}/ia_holoc/groq_stats.json${authQuery}`);
+            const prev = prevRes.ok ? await prevRes.json() : null;
+
+            const tokensCall = Number(usageData?.total_tokens) || 0;
+            const sameDay = prev && prev.date === todayIso;
+
+            const updatedStats = {
+                date: todayIso,
+                tokensToday: (sameDay ? (Number(prev.tokensToday) || 0) : 0) + tokensCall,
+                requestsToday: (sameDay ? (Number(prev.requestsToday) || 0) : 0) + 1,
+                remainingRequests: headers.get('x-ratelimit-remaining-requests') ?? null,
+                limitRequests: headers.get('x-ratelimit-limit-requests') ?? null,
+                remainingTokensMin: headers.get('x-ratelimit-remaining-tokens') ?? null,
+                lastModel: modelUsed,
+                updatedAt: Date.now()
+            };
+
+            await fetch(`${dbUrl}/ia_holoc/groq_stats.json${authQuery}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedStats)
+            });
+        } catch (e) {}
+    }
+
     async function callGroqWithModel(modelId) {
         const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
@@ -217,7 +295,7 @@ ${combinedContext ? `<contexto_holoc>\n${combinedContext}\n</contexto_holoc>` : 
             })
         });
         const data = await response.json();
-        return { ok: response.ok, status: response.status, data };
+        return { ok: response.ok, status: response.status, headers: response.headers, data };
     }
 
     async function fetchAvailableChatModels() {
@@ -259,6 +337,7 @@ ${combinedContext ? `<contexto_holoc>\n${combinedContext}\n</contexto_holoc>` : 
 
             if (result.ok) {
                 const reply = result.data?.choices?.[0]?.message?.content?.trim() || 'Não consegui gerar uma resposta no momento.';
+                await recordGroqUsageStats(currentModel, result.headers, result.data?.usage);
                 return res.status(200).json({ reply });
             }
 
