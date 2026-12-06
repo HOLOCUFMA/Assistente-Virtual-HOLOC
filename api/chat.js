@@ -1,10 +1,34 @@
 const FIREBASE_DB_URL = "https://holocponto-default-rtdb.firebaseio.com";
 
-const GROQ_MODELS_FALLBACK = [
-    "llama-3.1-8b-instant",
+const PREFERRED_GROQ_MODELS = [
+    "llama-3.3-70b-versatile",
     "meta-llama/llama-4-scout-17b-16e-instruct",
-    "llama-3.3-70b-versatile"
+    "qwen/qwen3-32b",
+    "llama-3.1-8b-instant"
 ];
+
+async function fetchAvailableGroqModels(groqApiKey) {
+    try {
+        const res = await fetch("https://api.groq.com/openai/v1/models", {
+            headers: { "Authorization": `Bearer ${groqApiKey}` }
+        });
+        if (!res.ok) return [];
+        const data = await res.json();
+        const list = Array.isArray(data?.data) ? data.data : [];
+        return list
+            .map(m => String(m?.id || ""))
+            .filter(id =>
+                id &&
+                !id.includes("whisper") &&
+                !id.includes("guard") &&
+                !id.includes("tts") &&
+                !id.includes("playai") &&
+                !id.includes("distil")
+            );
+    } catch (e) {
+        return [];
+    }
+}
 
 export default async function handler(req, res) {
     if (req.method !== "POST") {
@@ -88,12 +112,7 @@ export default async function handler(req, res) {
             { role: "user", content: message }
         ];
 
-        let groqResponse = null;
-        let groqData = null;
-        let usedModel = GROQ_MODELS_FALLBACK[0];
-
-        for (const modelName of GROQ_MODELS_FALLBACK) {
-            usedModel = modelName;
+        async function tryModel(modelName) {
             const attempt = await fetch("https://api.groq.com/openai/v1/chat/completions", {
                 method: "POST",
                 headers: {
@@ -107,25 +126,65 @@ export default async function handler(req, res) {
                     max_tokens: 700
                 })
             });
+            let data = null;
+            try {
+                data = await attempt.json();
+            } catch (e) {}
+            return { response: attempt, data };
+        }
 
-            if (attempt.status === 429) {
-                continue;
+        let groqResponse = null;
+        let groqData = null;
+        let usedModel = "";
+        let lastErrorMessage = "Erro ao gerar resposta na Groq.";
+        let lastStatus = 500;
+        const triedModels = new Set();
+
+        for (const modelName of PREFERRED_GROQ_MODELS) {
+            triedModels.add(modelName);
+            const { response, data } = await tryModel(modelName);
+
+            if (response.ok && data?.choices?.[0]?.message?.content) {
+                groqResponse = response;
+                groqData = data;
+                usedModel = modelName;
+                break;
             }
 
-            groqResponse = attempt;
-            groqData = await attempt.json();
-            break;
+            lastStatus = response.status || 500;
+            lastErrorMessage = data?.error?.message || lastErrorMessage;
+
+            if (response.status === 401) {
+                return res.status(401).json({ error: "Chave GROQ_API_KEY inválida ou expirada." });
+            }
         }
 
         if (!groqResponse) {
-            return res.status(429).json({
-                error: "Todos os modelos atingiram o limite momentâneo por minuto. Aguarde cerca de 20 segundos e tente novamente."
-            });
+            const dynamicModels = await fetchAvailableGroqModels(groqApiKey);
+            for (const modelName of dynamicModels) {
+                if (triedModels.has(modelName)) continue;
+                triedModels.add(modelName);
+
+                const { response, data } = await tryModel(modelName);
+                if (response.ok && data?.choices?.[0]?.message?.content) {
+                    groqResponse = response;
+                    groqData = data;
+                    usedModel = modelName;
+                    break;
+                }
+
+                lastStatus = response.status || 500;
+                lastErrorMessage = data?.error?.message || lastErrorMessage;
+            }
         }
 
-        if (!groqResponse.ok || !groqData?.choices?.[0]?.message?.content) {
-            const errMsg = groqData?.error?.message || "Erro ao gerar resposta na Groq.";
-            return res.status(groqResponse.status || 500).json({ error: errMsg });
+        if (!groqResponse || !groqData?.choices?.[0]?.message?.content) {
+            if (lastStatus === 429) {
+                return res.status(429).json({
+                    error: "A IA atingiu o limite temporário por minuto. Aguarde cerca de 20 segundos e tente novamente."
+                });
+            }
+            return res.status(lastStatus).json({ error: lastErrorMessage });
         }
 
         const reply = groqData.choices[0].message.content.trim();
