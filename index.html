@@ -1267,6 +1267,18 @@
         }
         .ponto-mini-sub b { color: var(--text-primary); }
 
+        .open-shift-alert {
+            display: none;
+            background-color: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.5);
+            color: #fcd34d;
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
         .open-ponto-btn {
             display: none;
             width: 100%;
@@ -1559,9 +1571,10 @@
         .bot-actions-bar {
             display: flex;
             align-items: center;
-            gap: 8px;
+            flex-wrap: wrap;
+            gap: 7px;
         }
-        .copy-msg-btn {
+        .copy-msg-btn, .rate-msg-btn {
             background-color: transparent;
             border: 1px solid var(--border-subtle);
             color: var(--text-secondary);
@@ -1571,10 +1584,28 @@
             cursor: pointer;
             transition: all 0.2s;
         }
-        .copy-msg-btn:hover {
+        .copy-msg-btn:hover, .rate-msg-btn:hover {
             border-color: var(--accent-secondary);
             color: var(--accent-secondary);
             background-color: var(--bg-surface);
+        }
+        .rate-msg-btn.rated-up {
+            border-color: rgba(34, 197, 94, 0.55);
+            color: var(--success);
+            background-color: rgba(34, 197, 94, 0.12);
+        }
+        .rate-msg-btn.rated-down {
+            border-color: rgba(245, 158, 11, 0.55);
+            color: #fbbf24;
+            background-color: rgba(245, 158, 11, 0.12);
+        }
+        .instant-faq-tag {
+            font-size: 0.7rem;
+            color: var(--success);
+            background-color: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            padding: 2px 8px;
+            border-radius: 999px;
         }
 
         .quick-suggestions {
@@ -2037,8 +2068,19 @@
                 </div>
             </div>
 
-            <!-- ABA 3: RELATÓRIOS E EXCEL -->
+            <!-- ABA 3: RELATÓRIOS, FEEDBACK E EXCEL -->
             <div class="org-section" id="orgTab-relatorios">
+                <div class="card-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <h3>👎 Perguntas Marcadas como Incompletas / Não Respondidas</h3>
+                            <p style="font-size:0.85rem; color:var(--text-secondary);">Quando alguém clica em 👎 numa resposta, a pergunta aparece aqui para você saber o que falta adicionar na Base de Conhecimento.</p>
+                        </div>
+                        <button class="danger-btn" onclick="clearFeedbackList()">Limpar Avaliações</button>
+                    </div>
+                    <div id="feedbackNegativeList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+
                 <div class="card-panel">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <div>
@@ -2119,8 +2161,11 @@
 
                 <div class="card-panel">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                        <h3>💾 Armazenamento & Status da Nuvem (Firebase)</h3>
-                        <button type="button" class="secondary-btn" onclick="updateFirebaseStorageMeter()">🔄 Recalcular Espaço</button>
+                        <h3>💾 Armazenamento & Backup Completo (Firebase)</h3>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="secondary-btn" onclick="updateFirebaseStorageMeter()">🔄 Recalcular Espaço</button>
+                            <button type="button" class="primary-btn" style="padding:7px 13px; font-size:0.83rem;" onclick="downloadFullJsonBackup()">📦 Baixar Backup (.json)</button>
+                        </div>
                     </div>
                     <p id="firebaseStatusText" style="font-size:0.9rem; color:#d4d4d8;"></p>
 
@@ -2178,6 +2223,7 @@
             <div class="ponto-mini-sub" id="pontoMiniAllTimeRow">
                 Acumulado geral: <b id="pontoMiniAllTimeHours">--</b> (<span id="pontoMiniAllTimeDays">--</span>)
             </div>
+            <div class="open-shift-alert" id="pontoOpenShiftAlert"></div>
             <button type="button" class="open-ponto-btn" id="openPontoShortcutBtn" onclick="openPontoWithUser()">⏱️ Abrir Sistema de Chamada</button>
         </div>
 
@@ -2223,6 +2269,20 @@
             </div>
         </div>
     </main>
+
+    <!-- ================= WIDGET VLIBRAS (GOV.BR) ================= -->
+    <div vw class="enabled">
+        <div vw-access-button class="active"></div>
+        <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+        </div>
+    </div>
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+    <script>
+        if (window.VLibras) {
+            new window.VLibras.Widget('https://vlibras.gov.br/app');
+        }
+    </script>
 
     <script>
         const firebaseConfig = {
@@ -2500,6 +2560,7 @@
             profiles: {},
             knowledge: [],
             logs: [],
+            feedback: [],
             config: {
                 teamPasswordHash: DEFAULT_TEAM_PASS_HASH,
                 teamHint: DEFAULT_TEAM_HINT
@@ -2530,6 +2591,34 @@
             } catch (e) {
                 return '';
             }
+        }
+
+        // ================= FAQ INSTANTÂNEO (0 TOKENS DA GROQ) =================
+        function tryInstantFaqResponse(rawQuestion) {
+            const q = normalizeCompare(rawQuestion).replace(/[?!.,;:]/g, '');
+            if (!q || q.length > 75) return null;
+
+            if (q === 'o que e o holoc' || q === 'o que significa holoc' || q === 'oque e o holoc') {
+                return 'O **HOLOC** (**Espaço Transdisciplinar de Desenvolvimento Humano e Profissional**) é um laboratório vinculado à **Universidade Federal do Maranhão (UFMA)**.\n\n• **Atuação:** reúne iniciativas de **Extensão** e **Pesquisa** voltadas ao desenvolvimento humano, profissional e comunitário.\n• **Localização:** funciona na **Fábrica Santa Amélia**, em São Luís - MA.';
+            }
+
+            if (q === 'projetos de extensao e pesquisa' || q === 'quais sao os projetos do holoc' || q === 'quais projetos o holoc tem') {
+                return 'O **HOLOC** desenvolve ações integradas nas frentes de **Extensão** e **Pesquisa**, incluindo subprojetos como:\n\n• **QualificaTUR:** ações de qualificação e desenvolvimento profissional no setor de turismo e hospitalidade.\n• **EnvelheSER 60+:** atividades voltadas ao bem-estar, protagonismo e inclusão da pessoa idosa.\n• **FloreSER:** iniciativas socioeducativas e de desenvolvimento humano e comunitário.';
+            }
+
+            if (q === 'quem coordena o laboratorio' || q === 'quem coordena o holoc' || q === 'quem sao os coordenadores' || q === 'quem sao os coordenadores do holoc') {
+                return 'O **HOLOC** foi idealizado e é coordenado pelos docentes da UFMA:\n\n• **Prof. Cairo Cezar Braga de Sousa**\n• **Profa. Cristiane Rego Oliveira**';
+            }
+
+            if (q === 'onde fica na fabrica santa amelia' || q === 'onde fica o holoc' || q === 'qual o endereco do holoc' || q === 'como chegar no holoc') {
+                return 'O **HOLOC** está localizado nas dependências da **Fábrica Santa Amélia** (UFMA), no Centro de São Luís - MA.\n\n• **E-mail institucional:** holoc.canva@gmail.com\n• **Instagram:** @holoc.ufma';
+            }
+
+            if (q === 'qual o instagram do holoc' || q === 'qual o contato do holoc' || q === 'instagram do holoc') {
+                return 'Os canais oficiais de contato do **HOLOC (UFMA)** são:\n\n• **Instagram:** @holoc.ufma\n• **E-mail:** holoc.canva@gmail.com';
+            }
+
+            return null;
         }
 
         function normalizeCategory(rawDetail, name = '') {
@@ -2893,6 +2982,7 @@
 
             let totalMinutes = 0;
             let openShifts = 0;
+            const openShiftDates = [];
             const byDate = {};
 
             userLogs.forEach(rec => {
@@ -2921,6 +3011,7 @@
                     statusText = `${ent} às ${sai} (${formatMinutesToHours(shiftMins)})`;
                 } else if (cleanEntrada && !cleanSaida) {
                     openShifts += 1;
+                    openShiftDates.push(dayKey);
                     statusText = `Entrada às ${ent} (saída ainda não registrada)`;
                 } else if (rec.horas) {
                     const numH = parseFloat(String(rec.horas).replace(',', '.'));
@@ -2947,6 +3038,7 @@
                 totalMinutes,
                 formattedTotalHours: formatMinutesToHours(totalMinutes),
                 openShifts,
+                openShiftDates,
                 daysList
             };
         }
@@ -3180,7 +3272,7 @@
                 }
 
                 if (statsCurrent.openShifts > 0) {
-                    attendanceText += `Observação: Há ${statsCurrent.openShifts} registro(s) de entrada sem saída finalizada ainda no período atual.\n`;
+                    attendanceText += `Observação: Há ${statsCurrent.openShifts} registro(s) de entrada sem saída finalizada ainda no período atual (${statsCurrent.openShiftDates.join(', ')}).\n`;
                 }
 
                 if (statsCurrent.daysList.length === 0) {
@@ -3274,11 +3366,16 @@
                 ? (Array.isArray(safe.logs) ? safe.logs : Object.values(safe.logs))
                 : [];
 
+            const rawFeedback = safe.feedback
+                ? (Array.isArray(safe.feedback) ? safe.feedback : Object.values(safe.feedback))
+                : [];
+
             return {
                 members: Array.isArray(safe.members) && safe.members.length > 0 ? safe.members : [...DEFAULT_MEMBERS],
                 profiles: normalizedProfiles,
                 knowledge: Array.isArray(safe.knowledge) ? safe.knowledge : [],
                 logs: rawLogs.filter(Boolean),
+                feedback: rawFeedback.filter(Boolean),
                 config: {
                     teamPasswordHash: resolvedTeamHash,
                     teamHint: resolvedTeamHint
@@ -3367,6 +3464,20 @@
             } catch (e) {}
         }
 
+        async function appendFeedbackToFirebase(feedbackEntry) {
+            appState.feedback.push(feedbackEntry);
+            if (appState.feedback.length > 150) appState.feedback.shift();
+            saveLocalCache();
+            if (!FIREBASE_DB_URL) return;
+            try {
+                await fetch(`${FIREBASE_DB_URL.replace(/\/$/, '')}/ia_holoc/feedback.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(feedbackEntry)
+                });
+            } catch (e) {}
+        }
+
         async function saveAdminNode(subPath, data) {
             saveLocalCache();
             if (!FIREBASE_DB_URL) return;
@@ -3378,7 +3489,7 @@
             });
         }
 
-        // ================= MEDIDORES DE COTA GROQ E ARMAZENAMENTO FIREBASE =================
+        // ================= MEDIDORES DE COTA GROQ, ARMAZENAMENTO E BACKUP JSON =================
         async function updateGroqQuotaMeter() {
             const usedEl = document.getElementById('groqTokensUsedText');
             const reqEl = document.getElementById('groqReqRemainingText');
@@ -3513,6 +3624,45 @@
             breakdownEl.textContent = `IA do HOLOC: ${formatBytes(iaBytes)} • Demais nós: ${formatBytes(otherBytes)} (Plano gratuito Spark: 1 GB).`;
         }
 
+        async function downloadFullJsonBackup() {
+            const baseUrl = FIREBASE_DB_URL.replace(/\/$/, '');
+            const authQ = await getAdminAuthQuery();
+            const nodes = [
+                'ia_holoc',
+                'ia_holoc_secreto',
+                'funcionarios',
+                'categorias',
+                'periodos',
+                'configuracoes',
+                'registros'
+            ];
+
+            const backupData = {
+                exportedAt: new Date().toISOString(),
+                project: 'HOLOC / UFMA',
+                data: {}
+            };
+
+            await Promise.all(
+                nodes.map(async node => {
+                    try {
+                        const res = await fetch(`${baseUrl}/${node}.json${authQ}`);
+                        backupData.data[node] = res.ok ? await res.json() : null;
+                    } catch (e) {
+                        backupData.data[node] = null;
+                    }
+                })
+            );
+
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_holoc_completo_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
         loadAppState();
         updateResponsivePlaceholder();
 
@@ -3570,6 +3720,7 @@
             document.getElementById('modeBadge').textContent = 'Visitante';
             document.getElementById('changePinSidebarBtn').style.display = 'none';
             document.getElementById('openPontoShortcutBtn').style.display = 'none';
+            document.getElementById('pontoOpenShiftAlert').style.display = 'none';
             updateResponsivePlaceholder();
             document.getElementById('historySection').style.display = 'none';
             document.getElementById('pontoMiniCard').style.display = 'none';
@@ -3961,6 +4112,16 @@
             const pontoShortcutBtn = document.getElementById('openPontoShortcutBtn');
             pontoShortcutBtn.style.display = (catKey === 'extensao' || catKey === 'pesquisa') ? 'block' : 'none';
 
+            // Aviso visual se houver entrada sem saída registrada
+            const openAlertEl = document.getElementById('pontoOpenShiftAlert');
+            if (statsCurrent.openShifts > 0) {
+                const lastOpenDate = statsCurrent.openShiftDates[statsCurrent.openShiftDates.length - 1] || '';
+                openAlertEl.textContent = `⚠️ Saída pendente (${lastOpenDate}). Lembre-se de registrar sua saída!`;
+                openAlertEl.style.display = 'block';
+            } else {
+                openAlertEl.style.display = 'none';
+            }
+
             if (hasPeriods) {
                 const activePeriodName = pontoPeriodos[pontoPeriodos.length - 1].nome;
                 document.getElementById('pontoMiniCategory').textContent = `⏱️ ${cat} • ${activePeriodName}`;
@@ -4196,6 +4357,20 @@
                 knowEl.innerHTML = secretHtml + publicHtml;
             }
 
+            const fbEl = document.getElementById('feedbackNegativeList');
+            if (!appState.feedback || appState.feedback.length === 0) {
+                fbEl.innerHTML = `<p style="color:var(--text-secondary); font-size:0.85rem;">Nenhuma resposta marcada com 👎 até o momento.</p>`;
+            } else {
+                fbEl.innerHTML = appState.feedback.slice().reverse().map(fb => `
+                    <div class="list-row" style="border-color: rgba(245, 158, 11, 0.35);">
+                        <div class="list-row-info">
+                            <strong>${escapeHtml(fb.question)}</strong>
+                            <small style="color:var(--text-secondary);">${escapeHtml(fb.date)} • ${escapeHtml(fb.mode)} (${escapeHtml(fb.user)})</small>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
             const logsBody = document.getElementById('logsTableBody');
             if (appState.logs.length === 0) {
                 logsBody.innerHTML = `<tr><td colspan="4" style="color:var(--text-secondary); text-align:center;">Nenhuma pergunta registrada ainda.</td></tr>`;
@@ -4391,6 +4566,12 @@
             renderOrgPanel();
         }
 
+        async function clearFeedbackList() {
+            appState.feedback = [];
+            await saveAdminNode('feedback', []);
+            renderOrgPanel();
+        }
+
         // ================= GESTÃO DE CHATS =================
         function startNewChat() {
             closeMobileSidebar();
@@ -4437,7 +4618,12 @@
 
             const container = document.getElementById('chatMessages');
             container.innerHTML = '';
-            currentMessages.forEach(msg => appendMessageDOM(msg.role, msg.content));
+            currentMessages.forEach((msg, idx) => {
+                const prevUserMsg = msg.role === 'assistant' && idx > 0 && currentMessages[idx - 1].role === 'user'
+                    ? currentMessages[idx - 1].content
+                    : '';
+                appendMessageDOM(msg.role, msg.content, { questionText: prevUserMsg, isInstantFaq: Boolean(msg.isInstantFaq) });
+            });
 
             renderHistorySidebar();
             container.scrollTop = container.scrollHeight;
@@ -4535,7 +4721,47 @@
             });
         }
 
-        function appendMessageDOM(role, content) {
+        async function rateBotMessage(btn, rating) {
+            const bar = btn.closest('.bot-actions-bar');
+            if (!bar || bar.dataset.rated === 'true') return;
+            bar.dataset.rated = 'true';
+
+            const questionText = bar.dataset.question || 'Pergunta não identificada';
+            if (rating === 'up') {
+                btn.classList.add('rated-up');
+                btn.textContent = '👍 Útil';
+            } else {
+                btn.classList.add('rated-down');
+                btn.textContent = '👎 Registrado';
+
+                const userNameLog = (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId])
+                    ? appState.profiles[activeProfileId].name
+                    : 'Visitante';
+
+                await appendFeedbackToFirebase({
+                    date: new Date().toLocaleString('pt-BR'),
+                    mode: currentMode === 'equipe' ? 'Equipe' : 'Visitante',
+                    user: userNameLog,
+                    question: questionText
+                });
+            }
+        }
+
+        function buildBotActionsHtml(questionText = '', isInstantFaq = false) {
+            const instantTag = isInstantFaq
+                ? `<span class="instant-faq-tag" title="Respondido direto pelo FAQ sem gastar cota da IA">⚡ Instantâneo</span>`
+                : '';
+            return `
+                <div class="bot-actions-bar" data-question="${escapeHtml(questionText)}">
+                    <button type="button" class="copy-msg-btn" onclick="copyBotMessage(this)">📋 Copiar</button>
+                    <button type="button" class="rate-msg-btn" title="Resposta útil" onclick="rateBotMessage(this, 'up')">👍</button>
+                    <button type="button" class="rate-msg-btn" title="Resposta incompleta ou incorreta" onclick="rateBotMessage(this, 'down')">👎</button>
+                    ${instantTag}
+                </div>
+            `;
+        }
+
+        function appendMessageDOM(role, content, meta = {}) {
             const container = document.getElementById('chatMessages');
             const row = document.createElement('div');
             row.className = `msg-row ${role}`;
@@ -4549,9 +4775,7 @@
                     <div class="avatar bot">H</div>
                     <div class="bot-msg-wrap">
                         <div class="bubble">${formatBotText(content)}</div>
-                        <div class="bot-actions-bar">
-                            <button type="button" class="copy-msg-btn" onclick="copyBotMessage(this)">📋 Copiar</button>
-                        </div>
+                        ${buildBotActionsHtml(meta.questionText || '', Boolean(meta.isInstantFaq))}
                     </div>
                 `;
             }
@@ -4563,6 +4787,23 @@
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 sendMessage();
+            }
+        }
+
+        async function persistTeamChatTurn(firstQuestionText) {
+            if (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId]) {
+                const prof = appState.profiles[activeProfileId];
+                if (!prof.chats) prof.chats = {};
+                const existingTitle = prof.chats[activeChatId]?.title;
+                const title = existingTitle || (firstQuestionText.length > 34 ? firstQuestionText.slice(0, 34) + '...' : firstQuestionText);
+
+                prof.chats[activeChatId] = {
+                    title,
+                    updatedAt: Date.now(),
+                    messages: currentMessages
+                };
+                await saveProfileChatsToFirebase(activeProfileId);
+                renderHistorySidebar();
             }
         }
 
@@ -4599,6 +4840,16 @@
 
             const historyToSend = currentMessages.slice(-8);
             currentMessages.push({ role: 'user', content: text });
+
+            // Verifica se a pergunta pode ser respondida pelo FAQ instantâneo (sem gastar tokens da Groq)
+            const instantReply = tryInstantFaqResponse(text);
+            if (instantReply) {
+                appendMessageDOM('assistant', instantReply, { questionText: text, isInstantFaq: true });
+                currentMessages.push({ role: 'assistant', content: instantReply, isInstantFaq: true });
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                await persistTeamChatTurn(text);
+                return;
+            }
 
             const loadingId = 'loading-' + Date.now();
             const loadingRow = document.createElement('div');
@@ -4648,27 +4899,11 @@
                 if (response.ok && data.reply) {
                     loadingEl.querySelector('.bot-msg-wrap').innerHTML = `
                         <div class="bubble">${formatBotText(data.reply)}</div>
-                        <div class="bot-actions-bar">
-                            <button type="button" class="copy-msg-btn" onclick="copyBotMessage(this)">📋 Copiar</button>
-                        </div>
+                        ${buildBotActionsHtml(text, false)}
                     `;
 
                     currentMessages.push({ role: 'assistant', content: data.reply });
-
-                    if (currentMode === 'equipe' && activeProfileId && appState.profiles[activeProfileId]) {
-                        const prof = appState.profiles[activeProfileId];
-                        if (!prof.chats) prof.chats = {};
-                        const existingTitle = prof.chats[activeChatId]?.title;
-                        const title = existingTitle || (text.length > 34 ? text.slice(0, 34) + '...' : text);
-
-                        prof.chats[activeChatId] = {
-                            title,
-                            updatedAt: Date.now(),
-                            messages: currentMessages
-                        };
-                        await saveProfileChatsToFirebase(activeProfileId);
-                        renderHistorySidebar();
-                    }
+                    await persistTeamChatTurn(text);
                 } else {
                     loadingEl.querySelector('.bubble').innerHTML = `<b style="color:var(--accent-secondary);">Aviso:</b> ${escapeHtml(data.error || 'Erro ao conectar com o servidor.')}`;
                 }
