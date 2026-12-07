@@ -20,8 +20,7 @@ REGRAS OFICIAIS DO SISTEMA DE CHAMADA E PONTO (HOLOC / UFMA):
   * Divisão de turnos: O divisor exato entre Manhã e Tarde é 12:00 (720 min).
 - Batidas especiais e pendências:
   * Esquecimento de entrada (entradaAuto: true): Quando o integrante registra apenas a saída sem ter batido entrada, o sistema lança a entrada retroativamente e credita apenas o tempo reduzido (minutosCreditados, padrão 30 min). Se o integrante questionar o tempo reduzido, explique que foi por esquecimento da entrada e oriente a solicitar ajuste manual à coordenação, se necessário.
-  * Saída pendente (saida: "--" em dias anteriores): Se o integrante tiver alguma entrada aberta de dia anterior sem saída registrada, avise-o para comunicar à coordenação regularizar o registro.
-- Filtragem de equipe: Considere como integrantes ativos apenas registros em /funcionarios com arquivado !== true. Para saldo do período atual, considere apenas registros a partir do marco mais recente em /periodos.
+  * Saída pendente: Se o integrante tiver alguma entrada aberta de dia anterior sem saída registrada, avise-o para comunicar à coordenação regularizar o registro.
 `;
 
 function normalizarTexto(texto = "") {
@@ -43,142 +42,60 @@ function shouldIncludeKnowledgeItem(item, mensagemAtual = "", mensagemAnterior =
 
   const palavrasTitulo = normalizarTexto(item.title || "")
     .split(" ")
-    .filter((p) => p.length >= 3);
+    .filter((p) => p.length >= 4);
 
   const palavrasChave = String(item.keywords || "")
-    .split(",")
+    .split(/[,;]+/)
     .map((k) => normalizarTexto(k))
     .filter((k) => k.length >= 3);
 
   const termos = [...new Set([...palavrasTitulo, ...palavrasChave])];
+  if (termos.length === 0) return true;
   return termos.some((termo) => contextoBusca.includes(termo));
-}
-
-function calcularResumoPonto(funcionariosObj = {}, registrosObj = {}, periodosObj = {}, nomeUsuarioLogado = "") {
-  const agoraFortaleza = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Fortaleza" }));
-  const diaHoje = String(agoraFortaleza.getDate()).padStart(2, "0");
-  const mesHoje = String(agoraFortaleza.getMonth() + 1).padStart(2, "0");
-  const anoHoje = agoraFortaleza.getFullYear();
-  const dataHojeBR = `${diaHoje}/${mesHoje}/${anoHoje}`;
-
-  const periodos = Object.values(periodosObj || {}).sort(
-    (a, b) => (b.timestampInicio || 0) - (a.timestampInicio || 0)
-  );
-  const periodoAtual = periodos[0] || null;
-  const tsInicioPeriodo = periodoAtual?.timestampInicio || 0;
-
-  const funcionarios = Object.values(funcionariosObj || {});
-  const ativosMap = {};
-  const listaEquipeAtiva = [];
-
-  funcionarios.forEach((f) => {
-    if (!f || !f.nome || f.arquivado === true) return;
-    const nomeLimpo = f.nome.trim();
-    const chave = nomeLimpo.toLowerCase();
-    ativosMap[chave] = {
-      nome: nomeLimpo,
-      equipe: f.equipe || "Sem equipe",
-      vinculo: f.vinculo || "voluntario",
-      metaSemanalHoras: f.vinculo === "bolsista" ? 12 : 6,
-      metaDiasValidos: f.vinculo === "bolsista" ? 4 : 2
-    };
-    listaEquipeAtiva.push(`${nomeLimpo} (${f.equipe || "Geral"} - ${f.vinculo || "voluntario"})`);
-  });
-
-  const horaParaMinutos = (hhmmss) => {
-    if (!hhmmss || hhmmss === "--") return null;
-    const [h, m] = hhmmss.split(":").map(Number);
-    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
-  };
-
-  const onlineAgora = [];
-  const pendentesUsuario = [];
-  const acumuladoPorDiaUsuario = {};
-  const registrosAutoUsuario = [];
-  const nomeBusca = nomeUsuarioLogado.trim().toLowerCase();
-
-  Object.values(registrosObj || {}).forEach((reg) => {
-    if (!reg || !reg.nome || !reg.data) return;
-    const dataParte = reg.data.includes(",") ? reg.data.split(",")[1].trim() : reg.data.trim();
-    const minEntrada = horaParaMinutos(reg.entrada);
-    const minSaida = horaParaMinutos(reg.saida);
-
-    if (dataParte === dataHojeBR && minEntrada !== null && minSaida === null) {
-      onlineAgora.push(`${reg.nome} (entrou às ${reg.entrada})`);
-    }
-
-    if (nomeBusca && reg.nome.trim().toLowerCase() === nomeBusca) {
-      if (dataParte !== dataHojeBR && minEntrada !== null && minSaida === null) {
-        pendentesUsuario.push(reg.data);
-      }
-
-      if (!tsInicioPeriodo || (reg.timestamp && reg.timestamp >= tsInicioPeriodo)) {
-        let minutosDia = 0;
-        if (typeof reg.minutosCreditados === "number") {
-          minutosDia = reg.minutosCreditados;
-        } else if (minEntrada !== null && minSaida !== null && minSaida >= minEntrada) {
-          minutosDia = minSaida - minEntrada;
-        }
-
-        acumuladoPorDiaUsuario[dataParte] = (acumuladoPorDiaUsuario[dataParte] || 0) + minutosDia;
-
-        if (reg.entradaAuto) {
-          registrosAutoUsuario.push(`${reg.data} (${minutosDia} min creditados por esquecimento de entrada)`);
-        }
-      }
-    }
-  });
-
-  let resumoUsuarioTexto = "Visitante ou integrante não identificado no ponto.";
-  const perfilUsuario = ativosMap[nomeBusca];
-
-  if (perfilUsuario) {
-    const dias = Object.entries(acumuladoPorDiaUsuario);
-    const totalMinutos = dias.reduce((acc, [, min]) => acc + min, 0);
-    const diasValidos = dias.filter(([, min]) => min >= 180).length;
-    const horasTotais = (totalMinutos / 60).toFixed(1);
-
-    resumoUsuarioTexto = [
-      `Integrante: ${perfilUsuario.nome} | Equipe: ${perfilUsuario.equipe} | Vínculo: ${perfilUsuario.vinculo}`,
-      `Meta semanal oficial: ${perfilUsuario.metaDiasValidos} dias válidos (>= 3h/dia) = ${perfilUsuario.metaSemanalHoras}h/semana`,
-      `Acumulado no período atual (${periodoAtual ? periodoAtual.nome : "Geral"}): ${horasTotais}h (${totalMinutos} min) em ${dias.length} dia(s) registrado(s), sendo ${diasValidos} dia(s) válido(s) (>= 3h).`,
-      pendentesUsuario.length
-        ? `ALERTA DE SAÍDA PENDENTE: ${pendentesUsuario.join("; ")}`
-        : "Sem saídas pendentes de dias anteriores.",
-      registrosAutoUsuario.length
-        ? `Registros automáticos por esquecimento: ${registrosAutoUsuario.join("; ")}`
-        : ""
-    ]
-      .filter(Boolean)
-      .join("\n");
-  }
-
-  return `
-STATUS AO VIVO DO LABORATÓRIO (${dataHojeBR}):
-- Presentes no HOLOC agora: ${onlineAgora.length ? onlineAgora.join(", ") : "Ninguém com ponto aberto no momento."}
-- Período vigente: ${periodoAtual ? `${periodoAtual.nome} (início em ${periodoAtual.dataInicioISO})` : "Não definido"}
-- Equipe ativa cadastrada: ${listaEquipeAtiva.length ? listaEquipeAtiva.join("; ") : "Nenhum integrante ativo."}
-
-RESUMO DO INTEGRANTE AUTENTICADO:
-${resumoUsuarioTexto}
-`;
 }
 
 async function fetchFirebaseJSON(path) {
   try {
     const res = await fetch(`${FIREBASE_DB_URL}${path}`);
-    if (!res.ok) return {};
-    const data = await res.json();
-    return data || {};
+    if (!res.ok) return null;
+    return await res.json();
   } catch {
-    return {};
+    return null;
   }
 }
 
-async function chamarGroqComFallback(apiKey, messages) {
-  const tentativas = [...PREFERRED_GROQ_MODELS];
+async function registrarConsumoGroq(usage, headers, modelUsed) {
+  try {
+    const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const currentStats = (await fetchFirebaseJSON("/ia_holoc/groq_stats.json")) || {};
+    const isSameDay = currentStats.date === todayIso;
 
-  for (const model of tentativas) {
+    const totalTokensMsg = Number(usage?.total_tokens) || 0;
+    const remReqHeader = headers?.get("x-ratelimit-remaining-requests");
+    const limReqHeader = headers?.get("x-ratelimit-limit-requests");
+    const remTpmHeader = headers?.get("x-ratelimit-remaining-tokens");
+
+    const updated = {
+      date: todayIso,
+      tokensToday: (isSameDay ? Number(currentStats.tokensToday) || 0 : 0) + totalTokensMsg,
+      requestsToday: (isSameDay ? Number(currentStats.requestsToday) || 0 : 0) + 1,
+      remainingRequests: remReqHeader !== null ? Number(remReqHeader) : currentStats.remainingRequests ?? null,
+      limitRequests: limReqHeader !== null ? Number(limReqHeader) : currentStats.limitRequests ?? 14400,
+      remainingTokensMin: remTpmHeader !== null ? Number(remTpmHeader) : currentStats.remainingTokensMin ?? null,
+      lastModel: modelUsed,
+      updatedAt: Date.now()
+    };
+
+    await fetch(`${FIREBASE_DB_URL}/ia_holoc/groq_stats.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updated)
+    });
+  } catch {}
+}
+
+async function chamarGroqComFallback(apiKey, messages) {
+  for (const model of PREFERRED_GROQ_MODELS) {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -196,7 +113,10 @@ async function chamarGroqComFallback(apiKey, messages) {
     if (response.ok) {
       const data = await response.json();
       const reply = data?.choices?.[0]?.message?.content;
-      if (reply) return { reply, model };
+      if (reply) {
+        await registrarConsumoGroq(data?.usage, response.headers, model);
+        return { reply, model };
+      }
     }
 
     if (![400, 404, 429].includes(response.status)) {
@@ -205,7 +125,6 @@ async function chamarGroqComFallback(apiKey, messages) {
     }
   }
 
-  // Fallback dinâmico consultando modelos ativos na conta
   const modelsRes = await fetch("https://api.groq.com/openai/v1/models", {
     headers: { Authorization: `Bearer ${apiKey}` }
   });
@@ -234,7 +153,10 @@ async function chamarGroqComFallback(apiKey, messages) {
       if (fallbackRes.ok) {
         const data = await fallbackRes.json();
         const reply = data?.choices?.[0]?.message?.content;
-        if (reply) return { reply, model: modeloAtivo.id };
+        if (reply) {
+          await registrarConsumoGroq(data?.usage, fallbackRes.headers, modeloAtivo.id);
+          return { reply, model: modeloAtivo.id };
+        }
       }
     }
   }
@@ -255,51 +177,62 @@ export default async function handler(req, res) {
   try {
     const {
       message = "",
+      mode = "visitante",
+      profileId = "",
+      pinHash = "",
       history = [],
-      userName = "",
-      isEquipe = false
+      extraContext = ""
     } = req.body || {};
 
-    const mensagensUsuarioAnteriores = Array.isArray(history)
-      ? history.filter((m) => m.role === "user").map((m) => m.content)
-      : [];
-    const mensagemAnterior = mensagensUsuarioAnteriores.slice(-1)[0] || "";
+    let isEquipeAutenticada = false;
+    if (mode === "equipe" && profileId && pinHash) {
+      const profileData = await fetchFirebaseJSON(`/ia_holoc/profiles/${encodeURIComponent(profileId)}.json`);
+      if (profileData && profileData.pinHash && profileData.pinHash === pinHash) {
+        isEquipeAutenticada = true;
+      }
+    }
 
-    const [funcionarios, registros, periodos, knowledgePublico, knowledgeSecreto] = await Promise.all([
-      fetchFirebaseJSON("/funcionarios.json"),
-      fetchFirebaseJSON("/registros.json"),
-      fetchFirebaseJSON("/periodos.json"),
-      fetchFirebaseJSON("/ia_holoc/knowledge.json"),
-      isEquipe ? fetchFirebaseJSON("/ia_holoc_secreto.json") : Promise.resolve({})
-    ]);
+    let blocoConhecimentoSecreto = "";
+    if (isEquipeAutenticada) {
+      const secretRaw = await fetchFirebaseJSON("/ia_holoc_secreto.json");
+      const secretList = Array.isArray(secretRaw)
+        ? secretRaw
+        : (secretRaw && typeof secretRaw === "object" ? Object.values(secretRaw) : []);
 
-    const itensConhecimento = [
-      ...Object.values(knowledgePublico || {}),
-      ...(isEquipe ? Object.values(knowledgeSecreto || {}) : [])
-    ];
+      const prevUserMsg = Array.isArray(history)
+        ? history.filter((m) => m.role === "user").slice(-1)[0]?.content || ""
+        : "";
 
-    const documentosAtivos = itensConhecimento
-      .filter((item) => shouldIncludeKnowledgeItem(item, message, mensagemAnterior))
-      .map((item) => `### ${item.title || "Documento"}\n${item.content}`)
-      .join("\n\n");
+      const ativosSecretos = secretList
+        .filter((item) => shouldIncludeKnowledgeItem(item, message, prevUserMsg))
+        .map((item) => `[${item.title} - RESTRITO À EQUIPE]\n${item.content}`)
+        .join("\n\n");
 
-    const resumoPonto = calcularResumoPonto(funcionarios, registros, periodos, userName);
+      if (ativosSecretos) {
+        blocoConhecimentoSecreto = `=== DOCUMENTOS RESTRITOS DA EQUIPE HOLOC ===\n${ativosSecretos}`;
+      }
+    }
 
     const systemPrompt = [
-      "Você é a Assistente Virtual do HOLOC (Laboratório de Hospitalidade e Lazer da UFMA). Seja objetiva, cordial e precisa.",
+      "Você é a Assistente Virtual do HOLOC (Laboratório de Hospitalidade e Lazer / Espaço Transdisciplinar de Desenvolvimento Humano e Profissional da UFMA, localizado na Fábrica Santa Amélia em São Luís - MA). Seja objetiva, cordial e precisa.",
       REGRAS_SISTEMA_PONTO,
-      resumoPonto,
-      documentosAtivos
-        ? `BASE DE CONHECIMENTO RELEVANTE:\n${documentosAtivos}`
-        : ""
+      extraContext,
+      blocoConhecimentoSecreto
     ]
       .filter(Boolean)
       .join("\n\n");
 
+    const sanitizedHistory = Array.isArray(history)
+      ? history
+          .slice(-4)
+          .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+          .map((m) => ({ role: m.role, content: m.content }))
+      : [];
+
     const chatMessages = [
       { role: "system", content: systemPrompt },
-      ...(Array.isArray(history) ? history.slice(-6) : []),
-      { role: "user", content: message }
+      ...sanitizedHistory,
+      { role: "user", content: String(message) }
     ];
 
     const { reply, model } = await chamarGroqComFallback(apiKey, chatMessages);
